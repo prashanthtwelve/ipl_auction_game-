@@ -9,6 +9,7 @@
     "dev:client": "vite client --config client/vite.config.js --host 0.0.0.0",
     "build": "vite build client --config client/vite.config.js",
     "start": "node server/index.js"
+    ,"test": "node --test"
   },
   "dependencies": {
     "express": "^5.1.0",
