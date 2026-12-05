@@ -1,1 +1,33 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Auction Night</title></head><body><main><h1>Auction Night</h1><p>Project foundation</p></main><script type="module" src="/src/main.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auction Night</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="app">
+
+<section id="home">
+  <h1 class="disp">Auction<br>Night</h1>
+  <p class="sub">₹120 Cr purse. Ten franchises. Outbid your friends and build the best squad.</p>
+  <input id="nick" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off">
+  <div class="row"><button class="btn" id="mk">Create room</button></div>
+  <div class="row"><input id="jc" maxlength="4" placeholder="Room code" aria-label="Room code" autocomplete="off" style="text-transform:uppercase"><button class="btn ghost" id="jn" style="width:130px">Join</button></div>
+  <p class="note" id="hs"></p>
+  <p class="note">Players and IPL 2026 season stats come from public cricket sites. Ratings and base prices are this game's own formula.</p>
+</section>
+
+<section id="lobby" hidden>
+  <div class="bar"><button class="code disp" id="lc" aria-label="Copy room code"></button><span class="pill" id="ln"></span></div>
+  <p class="note" style="margin:0">Tap a team to claim it. Unclaimed teams stay offline.</p>
+  <div class="grid" id="grid"></div>
+  <button class="btn" id="go" hidden>Start auction</button>
+  <p class="note" id="lw"></p>
+</section>
+
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
