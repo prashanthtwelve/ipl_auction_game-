@@ -33,3 +33,7 @@ Multiplayer IPL auction web game. Node.js server (Express + Socket.IO) is the si
 - Render all user text (nicknames, chat) with textContent, never HTML. Validate all inputs on the server.
 - Respect prefers-reduced-motion, safe-area insets, 44px touch targets.
 - Small commits, one per logical change. Add or update tests with every rules change.
+
+## UI lock (always follow)
+The approved UI is in client/src/style.css, client/src/ui-constants.js, docs/ui-markup.html, docs/ui-reference.js and docs/UI_SPEC.md. Read docs/UI_SPEC.md before touching any screen. Copy the markup, ids, classes and CSS exactly. Never change a font, size, color, spacing, animation or text. If something seems to need a visual change, stop and ask instead of changing it.
+

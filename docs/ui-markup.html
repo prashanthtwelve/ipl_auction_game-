@@ -1,0 +1,60 @@
+<div id="app">
+
+<section id="home">
+  <h1 class="disp">Auction<br>Night</h1>
+  <p class="sub">₹120 Cr purse. Ten franchises. Outbid your friends and build the best squad.</p>
+  <input id="nick" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off">
+  <div class="row"><button class="btn" id="mk">Create room</button></div>
+  <div class="row"><input id="jc" maxlength="4" placeholder="Room code" aria-label="Room code" autocomplete="off" style="text-transform:uppercase"><button class="btn ghost" id="jn" style="width:130px">Join</button></div>
+  <p class="note" id="hs"></p>
+  <p class="note">Players and IPL 2026 season stats come from public cricket sites. Ratings and base prices are this game's own formula.</p>
+</section>
+
+<section id="lobby" hidden>
+  <div class="bar"><button class="code disp" id="lc" aria-label="Copy room code"></button><span class="pill" id="ln"></span></div>
+  <p class="note" style="margin:0">Tap a team to claim it. Unclaimed teams stay offline.</p>
+  <div class="grid" id="grid"></div>
+  <button class="btn" id="go" hidden>Start auction</button>
+  <p class="note" id="lw"></p>
+</section>
+
+<section id="stage" hidden>
+  <div class="bar"><span class="pill" id="sr"></span><span class="pill" id="sm"></span></div>
+  <div class="lot">
+    <div class="spot"></div>
+    <div class="top">
+      <div id="av"></div>
+      <div class="info">
+        <div class="tags"><span class="tag" id="trole"></span><span class="tag" id="tnat"></span><span class="tag" id="trate"></span></div>
+        <div class="disp" id="pname"></div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div>
+    <div class="bidrow">
+      <div><span class="lab" id="base"></span><span class="disp" id="bid"></span></div>
+      <div class="lead"><span class="lab">Leading</span><br><span id="badge">–</span></div>
+      <div class="ring"><svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true"><circle cx="38" cy="38" r="32" fill="none" stroke="#26304A" stroke-width="5"/><circle id="arc" cx="38" cy="38" r="32" fill="none" stroke="#E8B84A" stroke-width="5" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="0"/></svg><span class="disp" id="tnum"></span></div>
+    </div>
+    <div id="talk"></div>
+    <button class="btn" id="bidbtn"></button>
+    <div id="toast" role="status"></div>
+    <div id="stamp"><div class="disp big" id="stxt"></div><p id="ssub"></p></div>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div class="react" id="react"></div>
+  <details class="chat"><summary>Chat and bid log</summary><div id="blog" class="blog"></div><div id="clog" class="clog"></div><div class="row" style="margin-top:0"><input id="cin" maxlength="120" placeholder="Say something" aria-label="Chat message" autocomplete="off"><button class="btn" id="csend" style="width:90px">Send</button></div></details>
+  <div id="fx" aria-hidden="true"></div>
+</section>
+
+<section id="end" hidden>
+  <h1 class="disp" style="font-size:64px;margin-top:20px">Hammer down.</h1>
+  <p class="sub">The auction is over. Here is who bought what.</p>
+  <div id="sqs"></div>
+  <h2 class="disp" style="font-size:36px;margin:22px 0 4px;color:var(--flood)">Awards</h2>
+  <div id="awards"></div>
+  <button class="btn" id="savecard" style="margin-top:14px">Save result card</button>
+  <p class="note" id="cardnote"></p>
+  <p class="note">Awards and the shareable result card arrive in a later stage.</p>
+</section>
+
+</div>
