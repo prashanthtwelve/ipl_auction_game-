@@ -36,6 +36,14 @@ test("scoring follows balance, quality, budget formulas", () => {
   assert.equal(result.balance,0); assert.equal(result.budget,5); assert.ok(Math.abs(result.quality-3.6363636363636367)<1e-12); assert.ok(Math.abs(result.total-8.636363636363637)<1e-12);
 });
 
+test("hand-calculated complete squads score balance, quality, budget, and total", () => {
+  const idealSquad = [p("WK"), ...Array.from({length:4}, () => p("BAT")), ...Array.from({length:2}, () => p("AR")), ...Array.from({length:4}, () => p("BOWL"))];
+  const extraBatterSquad = [...Array.from({length:5}, () => p("BAT")), ...Array.from({length:2}, () => p("AR")), ...Array.from({length:4}, () => p("BOWL"))];
+
+  assert.deepEqual(scoreSquad({players:idealSquad,purseLeft:12}), {balance:50,quality:20,budget:10,total:80});
+  assert.deepEqual(scoreSquad({players:extraBatterSquad,purseLeft:12}), {balance:42,quality:20,budget:10,total:72});
+});
+
 test("rank ties use higher quality and does not mutate input", () => {
   const teams=[{id:"low",score:{total:80,quality:20}},{id:"high",score:{total:80,quality:30}}];
   assert.deepEqual(rankTeams(teams).map(x=>x.id),["high","low"]);
