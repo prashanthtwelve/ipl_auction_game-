@@ -1,0 +1,14 @@
+import express from "express";
+import { createServer } from "node:http";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { Server } from "socket.io";
+const app = express();
+const httpServer = createServer(app);
+new Server(httpServer);
+const port = Number(process.env.PORT) || 3000;
+const clientDist = fileURLToPath(new URL("../client/dist", import.meta.url));
+app.get("/health", (_req, res) => res.json({ status: "ok" }));
+app.use(express.static(clientDist));
+app.get("*path", (_req, res, next) => res.sendFile(path.join(clientDist, "index.html"), error => error && next(error)));
+httpServer.listen(port, () => console.log("Server listening on http://localhost:" + port));
