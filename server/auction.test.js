@@ -4,15 +4,16 @@ import { createServer } from "node:http";
 import { Server } from "socket.io";
 import { io as createClient } from "socket.io-client";
 import { attachRoomHandlers } from "./rooms.js";
+import { readTestSettings } from "./test-settings.js";
 
 function player(name, role = "BAT", basePriceCr = 1, nationality = "IN") {
   return { name, role, nationality, team2026: null, rating: 75, basePriceCr, stats: { runs: 0 } };
 }
 
-async function fixture({ players = [player("P0")], timers = { LOT_SECONDS: 1, BID_SECONDS: 100, HOLD_SECONDS: 1, TICK_MS: 10 }, shuffle, onTimerError } = {}) {
+async function fixture({ players = [player("P0")], timers = { LOT_SECONDS: 1, BID_SECONDS: 100, HOLD_SECONDS: 1, TICK_MS: 10 }, shuffle, onTimerError, poolSize } = {}) {
   const http = createServer();
   const io = new Server(http);
-  const roomsApi = attachRoomHandlers(io, { codeFactory: () => "ABCD", auctionOptions: { players, timers, shuffle, onTimerError } });
+  const roomsApi = attachRoomHandlers(io, { codeFactory: () => "ABCD", auctionOptions: { players, timers, shuffle, onTimerError, poolSize } });
   await new Promise(resolve => http.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${http.address().port}`;
   const clients = [];
@@ -77,6 +78,54 @@ function assertStateShape(state) {
   assert.deepEqual(Object.keys(state.lot.player), ["id", "name", "role", "nationality", "team2026", "rating", "basePriceCr", "stats"]);
   for (const team of Object.values(state.teams)) assert.deepEqual(Object.keys(team), ["owner", "purse", "count", "squadNames"]);
 }
+
+test("TEST_POOL limits the auction to the first N players in shuffled order", async t => {
+  const players = [player("Pool 0"), player("Pool 1"), player("Pool 2"), player("Pool 3")];
+  const f = await fixture({
+    players,
+    poolSize: readTestSettings({ TEST_POOL: "2" }, players.length).poolSize,
+    shuffle: items => [items[2], items[0], items[3], items[1]]
+  });
+  t.after(() => f.close());
+  const { started } = await createAndStart(f, { guest: false });
+  assert.equal(started.lot.total, 2);
+  assert.equal(started.lot.player.name, "Pool 2");
+});
+
+test("an invalid TEST_POOL is ignored and leaves the full pool intact", async t => {
+  const players = [player("Pool 0"), player("Pool 1"), player("Pool 2")];
+  const settings = readTestSettings({ TEST_POOL: "4" }, players.length);
+  const f = await fixture({ players, poolSize: settings.poolSize });
+  t.after(() => f.close());
+  const { started } = await createAndStart(f, { guest: false });
+  assert.equal(settings.poolSize, null);
+  assert.equal(started.lot.total, players.length);
+});
+
+test("FAST uses the shortened lot, bid, and hold timers", async t => {
+  const settings = readTestSettings({ FAST: "1" }, 130);
+  const f = await fixture({ players: [player("Fast lot")], timers: { ...settings.timers, TICK_MS: 10 } });
+  t.after(() => f.close());
+  const { host, started } = await createAndStart(f, { guest: false });
+  assert.equal(started.secondsLeft, 4);
+  const bidState = waitForState(host, state => state.bidLog.length === 1);
+  host.emit("bid");
+  assert.equal((await bidState).secondsLeft, 3);
+  const soldState = await waitForState(host, state => state.sold?.team === "CSK");
+  assert.equal(soldState.holdLeft, 2);
+});
+
+test("default auction timers remain 8, 6, and 4 seconds", async t => {
+  const f = await fixture({ players: [player("Default timer")], timers: { TICK_MS: 10 } });
+  t.after(() => f.close());
+  const { host, started } = await createAndStart(f, { guest: false });
+  assert.equal(started.secondsLeft, 8);
+  const bidState = waitForState(host, state => state.bidLog.length === 1);
+  host.emit("bid");
+  assert.equal((await bidState).secondsLeft, 6);
+  const soldState = await waitForState(host, state => state.sold?.team === "CSK");
+  assert.equal(soldState.holdLeft, 4);
+});
 
 test("opens the base price, increments at 5 and 10 Cr, and resets bid clock", async t => {
   let shuffleCalls = 0;

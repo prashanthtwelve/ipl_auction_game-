@@ -41,7 +41,11 @@ export function createAuctionEngine(io, rooms, options = {}) {
       const owner = room.members.get(clientId);
       teams.set(code, { owner: owner.nickname, purse: 120, squad: [] });
     }
-    const order = shuffle([...playerPool]);
+    const shuffledOrder = shuffle([...playerPool]);
+    const poolSize = Number.isInteger(options.poolSize) && options.poolSize >= 1 && options.poolSize <= shuffledOrder.length
+      ? options.poolSize
+      : shuffledOrder.length;
+    const order = shuffledOrder.slice(0, poolSize);
     const runtime = {
       order,
       index: 0,
