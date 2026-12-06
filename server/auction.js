@@ -26,9 +26,14 @@ export function createAuctionEngine(io, rooms, options = {}) {
   const setIntervalFn = options.setIntervalFn ?? setInterval;
   const clearIntervalFn = options.clearIntervalFn ?? clearInterval;
   const reportTimerError = options.onTimerError ?? (error => console.error("Auction timer error:", error));
+  const now = options.now ?? Date.now;
+  const bidTimes = new Map();
 
   io.on("connection", socket => {
-    socket.on("bid", () => bidFromSocket(socket));
+    socket.on("bid", (...args) => {
+      if (args.length > 0) return deny(socket, "Invalid bid.");
+      bidFromSocket(socket);
+    });
   });
 
   function startAuction(room) {
@@ -75,6 +80,14 @@ export function createAuctionEngine(io, rooms, options = {}) {
     const member = room?.members.get(clientId);
     const runtime = room?.auctionRuntime;
     if (!room || !member || member.socketId !== socket.id) return deny(socket, "Join the active room again before bidding.");
+    const sentAt = now();
+    const recentBids = (bidTimes.get(member.clientId) ?? []).filter(time => sentAt - time < 1_000);
+    if (recentBids.length >= 5) {
+      bidTimes.set(member.clientId, recentBids);
+      return deny(socket, "Too many bids. Try again soon.");
+    }
+    recentBids.push(sentAt);
+    bidTimes.set(member.clientId, recentBids);
     if (!runtime || room.phase !== "auction") return deny(socket, "There is no active auction.");
     if (!member.team || !runtime.teams.has(member.team)) return deny(socket, "Spectators cannot bid. Claim a team before the auction starts.");
 

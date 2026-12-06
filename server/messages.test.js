@@ -96,6 +96,20 @@ test("chat is cut to 120 characters after trimming", async t => {
   assert.equal(message.text, "x".repeat(120));
 });
 
+test("silently ignores a fourth chat message within five seconds", async t => {
+  const f = await fixture({ now: () => 10_000 }); t.after(() => f.close());
+  const host = await f.client();
+  await createRoom(host);
+  const received = watch(host, "chat:message");
+  host.emit("chat", { text: "one" });
+  host.emit("chat", { text: "two" });
+  host.emit("chat", { text: "three" });
+  host.emit("chat", { text: "four" });
+  await pause(35);
+  received.stop();
+  assert.deepEqual(received.messages.map(message => message.text), ["one", "two", "three"]);
+});
+
 test("chat names include the team and are capped at 24 characters", async t => {
   const f = await fixture(); t.after(() => f.close());
   const host = await f.client();

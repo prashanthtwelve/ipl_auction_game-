@@ -10,10 +10,10 @@ function player(name, role = "BAT", basePriceCr = 1, nationality = "IN") {
   return { name, role, nationality, team2026: null, rating: 75, basePriceCr, stats: { runs: 0 } };
 }
 
-async function fixture({ players = [player("P0")], timers = { LOT_SECONDS: 1, BID_SECONDS: 100, HOLD_SECONDS: 1, TICK_MS: 10 }, shuffle, onTimerError, poolSize } = {}) {
+async function fixture({ players = [player("P0")], timers = { LOT_SECONDS: 1, BID_SECONDS: 100, HOLD_SECONDS: 1, TICK_MS: 10 }, shuffle, onTimerError, poolSize, now } = {}) {
   const http = createServer();
   const io = new Server(http);
-  const roomsApi = attachRoomHandlers(io, { codeFactory: () => "ABCD", auctionOptions: { players, timers, shuffle, onTimerError, poolSize } });
+  const roomsApi = attachRoomHandlers(io, { codeFactory: () => "ABCD", auctionOptions: { players, timers, shuffle, onTimerError, poolSize, now } });
   await new Promise(resolve => http.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${http.address().port}`;
   const clients = [];
@@ -187,7 +187,8 @@ test("opens the base price, increments at 5 and 10 Cr, and resets bid clock", as
 });
 
 test("denies every invalid bid only to its sender", async t => {
-  const f = await fixture({ players: [player("Candidate", "BAT", 1, "IN")], timers: { LOT_SECONDS: 1000, BID_SECONDS: 100, HOLD_SECONDS: 4, TICK_MS: 10 } });
+  let time = 1_000;
+  const f = await fixture({ players: [player("Candidate", "BAT", 1, "IN")], timers: { LOT_SECONDS: 1000, BID_SECONDS: 100, HOLD_SECONDS: 4, TICK_MS: 10 }, now: () => time });
   t.after(() => f.close());
   const { host, other } = await createAndStart(f);
   const spectator = await f.client();
@@ -203,6 +204,7 @@ test("denies every invalid bid only to its sender", async t => {
     const count = () => { otherDenied++; };
     for (const socket of [host, other, spectator]) if (socket !== sender) socket.on("bid:denied", count);
     const denied = new Promise(resolve => sender.once("bid:denied", resolve));
+    time += 1_000;
     sender.emit("bid");
     const response = await denied;
     await wait(25);
@@ -258,6 +260,32 @@ test("spectators and teamless clients are denied a bid", async t => {
   assert.equal(host.connected, true);
 });
 
+test("limits a client to five bid attempts per second", async t => {
+  const f = await fixture({
+    players: [player("Candidate")],
+    timers: { LOT_SECONDS: 1000, BID_SECONDS: 100, HOLD_SECONDS: 4, TICK_MS: 1000 },
+    now: () => 50_000
+  });
+  t.after(() => f.close());
+  const { host } = await createAndStart(f, { guest: false });
+  const denied = [];
+  host.on("bid:denied", message => denied.push(message));
+  host.emit("bid");
+  for (let index = 0; index < 5; index++) host.emit("bid");
+  await wait(40);
+  assert.equal(denied.length, 5);
+  assert.equal(denied.at(-1).reason, "Too many bids. Try again soon.");
+});
+
+test("rejects bid payloads because bid accepts no payload", async t => {
+  const f = await fixture({ players: [player("Candidate")], timers: { LOT_SECONDS: 1000, BID_SECONDS: 100, HOLD_SECONDS: 4, TICK_MS: 1000 } });
+  t.after(() => f.close());
+  const { host } = await createAndStart(f, { guest: false });
+  const denied = new Promise(resolve => host.once("bid:denied", resolve));
+  host.emit("bid", { amount: 100 });
+  assert.deepEqual(await denied, { reason: "Invalid bid." });
+});
+
 test("sells to the leader, deducts purse, updates squad and exposes results", async t => {
   const f = await fixture({ players: [player("Bought", "BAT", 1)], timers: { LOT_SECONDS: 1, BID_SECONDS: 1, HOLD_SECONDS: 1, TICK_MS: 10 } });
   t.after(() => f.close());
@@ -298,13 +326,17 @@ test("unsold lot advances and the player pool ending ends the auction", async t 
 test("reconnecting during an auction receives its current state", async t => {
   const f = await fixture({ players: [player("Current")], timers: { LOT_SECONDS: 1000, BID_SECONDS: 6, HOLD_SECONDS: 4, TICK_MS: 10 } });
   t.after(() => f.close());
-  const { host } = await createAndStart(f, { guest: false });
+  const { host, other, started } = await createAndStart(f);
   host.disconnect();
+  const tickingState = await waitForState(other, state => state.secondsLeft < started.secondsLeft);
+  assert.equal(tickingState.phase, "auction");
+  assert.equal(tickingState.leadTeam, null);
   const resumed = await f.client();
   const auctionState = new Promise(resolve => resumed.once("auction:state", resolve));
   const ack = await emit(resumed, "room:resume", { clientId: "host-id" });
   assert.equal(ack.ok, true);
   assert.equal(ack.team, "CSK");
+  assert.equal(ack.state.hostId, "host-id");
   const current = await auctionState;
   assert.equal(current.phase, "auction");
   assert.equal(current.lot.player.name, "Current");
@@ -326,7 +358,8 @@ test("deleting an active room stops its tick timer", async t => {
 test("ends early when the only claimed team fills its 11-player squad", async t => {
   const roles = ["WK", "BAT", "BAT", "BAT", "BAT", "AR", "AR", "BOWL", "BOWL", "BOWL", "BOWL", "BAT"];
   const players = roles.map((role, index) => player(`Pool ${index}`, role, 0.3));
-  const f = await fixture({ players, timers: { LOT_SECONDS: 1, BID_SECONDS: 1, HOLD_SECONDS: 1, TICK_MS: 5 } });
+  let time = 0;
+  const f = await fixture({ players, timers: { LOT_SECONDS: 1, BID_SECONDS: 1, HOLD_SECONDS: 1, TICK_MS: 5 }, now: () => { time += 1_001; return time; } });
   t.after(() => f.close());
   const { host } = await createAndStart(f, { guest: false });
   let state;

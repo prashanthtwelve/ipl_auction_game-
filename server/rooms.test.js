@@ -5,14 +5,16 @@ import { Server } from "socket.io";
 import { io as createClient } from "socket.io-client";
 import { attachRoomHandlers } from "./rooms.js";
 
-async function fixture() {
+async function fixture(options = {}) {
   const httpServer = createServer();
   const io = new Server(httpServer);
-  const roomsApi = attachRoomHandlers(io, { codeFactory: () => "ABCD" });
+  const roomsApi = attachRoomHandlers(io, { codeFactory: () => "ABCD", ...options });
   await new Promise(resolve => httpServer.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${httpServer.address().port}`;
   const clients = [];
   return {
+    roomsApi,
+    io,
     async client() {
       const socket = createClient(url, { forceNew: true, reconnection: false });
       clients.push(socket);
@@ -111,7 +113,7 @@ test("readiness defaults and resets when a team is claimed, changed, released, o
   assert.equal(reclaimed.state.teams.MI.ready, false);
 });
 
-test("resumes a disconnected client with its nickname and team", async t => {
+test("reconnect restores a disconnected host's nickname, team, ready state, and host role", async t => {
   const f = await fixture(); t.after(() => f.close());
   const oldSocket = await f.client();
   await emit(oldSocket, "room:create", { nickname: "Returning", clientId: "return-id" });
@@ -125,6 +127,8 @@ test("resumes a disconnected client with its nickname and team", async t => {
   assert.equal(resumed.team, "MI");
   assert.equal(resumed.state.teams.MI.nickname, "Returning");
   assert.equal(resumed.state.teams.MI.ready, true);
+  assert.equal(resumed.state.hostId, "return-id");
+  assert.equal(f.roomsApi.rooms.get("ABCD").hostId, "return-id");
 });
 
 test("rejects auction start from a non-host", async t => {
@@ -177,17 +181,138 @@ test("rejects an unknown room code", async t => {
   assert.equal(result.reason, "Room not found.");
 });
 
-test("validates nicknames, room-code format, and team codes", async t => {
+test("rejects joining a finished room", async t => {
   const f = await fixture(); t.after(() => f.close());
   const host = await f.client();
-  const invalidNickname = await emit(host, "room:create", { nickname: "A nickname that is too long", clientId: "host-id" });
-  assert.equal(invalidNickname.ok, false);
-  assert.match(invalidNickname.reason, /16 characters/i);
   await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
-  const invalidCode = await emit(host, "room:join", { code: "O0I1", nickname: "Guest", clientId: "guest-id" });
+  f.roomsApi.rooms.get("ABCD").phase = "end";
+  const guest = await f.client();
+  const result = await emit(guest, "room:join", { code: "ABCD", nickname: "Guest", clientId: "guest-id" });
+  assert.deepEqual(result, { ok: false, reason: "This room has finished." });
+});
+
+test("cleans nicknames and validates room-code and team codes", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  const host = await f.client();
+  const created = await emit(host, "room:create", { nickname: "  Ab\u0000cd\u007f" + "x".repeat(20) + "  ", clientId: "host-id" });
+  assert.equal(created.ok, true);
+  assert.equal(created.nickname, "Abcd" + "x".repeat(12));
+  const guest = await f.client();
+  const invalidCode = await emit(guest, "room:join", { code: "O0I1", nickname: "Guest", clientId: "guest-id" });
   assert.equal(invalidCode.ok, false);
   assert.match(invalidCode.reason, /code is invalid/i);
   const invalidTeam = await emit(host, "team:claim", { clientId: "host-id", team: "XYZ" });
   assert.equal(invalidTeam.ok, false);
   assert.match(invalidTeam.reason, /valid team/i);
+});
+
+test("uses Player when nickname is empty after cleaning", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  const host = await f.client();
+  const created = await emit(host, "room:create", { nickname: " \u0000\u007f ", clientId: "host-id" });
+  assert.equal(created.ok, true);
+  assert.equal(created.nickname, "Player");
+});
+
+test("rejects a 31st connected client with Room is full", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  const host = await f.client();
+  await emit(host, "room:create", { nickname: "Host", clientId: "client-0" });
+  for (let index = 1; index < 30; index++) {
+    const guest = await f.client();
+    const joined = await emit(guest, "room:join", { code: "ABCD", nickname: "Guest", clientId: "client-" + index });
+    assert.equal(joined.ok, true);
+  }
+  const extra = await f.client();
+  const rejected = await emit(extra, "room:join", { code: "ABCD", nickname: "Extra", clientId: "client-30" });
+  assert.deepEqual(rejected, { ok: false, reason: "Room is full." });
+});
+
+test("rejects room creation after the 200 room memory cap", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  for (let index = 0; index < 200; index++) {
+    const code = "R" + String(index).padStart(3, "0");
+    f.roomsApi.rooms.set(code, { code, emptySince: null, members: new Map(), teams: new Map() });
+  }
+  const host = await f.client();
+  const rejected = await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
+  assert.deepEqual(rejected, { ok: false, reason: "Server is busy. Try again soon." });
+});
+
+test("limits room creation to ten successful rooms per IP per minute", async t => {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let codeNumber = 0;
+  const codeFactory = () => {
+    let value = codeNumber++;
+    let code = "";
+    for (let digit = 0; digit < 4; digit++) {
+      code = alphabet[value % alphabet.length] + code;
+      value = Math.floor(value / alphabet.length);
+    }
+    return code;
+  };
+  const f = await fixture({ codeFactory }); t.after(() => f.close());
+  for (let index = 0; index < 10; index++) {
+    const client = await f.client();
+    const created = await emit(client, "room:create", { nickname: "Host", clientId: "maker-" + index });
+    assert.equal(created.ok, true);
+  }
+  const extra = await f.client();
+  const rejected = await emit(extra, "room:create", { nickname: "Host", clientId: "maker-10" });
+  assert.deepEqual(rejected, { ok: false, reason: "Room creation limit reached. Try again shortly." });
+});
+
+test("ignores wrong payload types and keeps handlers responsive", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  const host = await f.client();
+  assert.equal((await emit(host, "room:create", null)).ok, false);
+  await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
+  assert.equal((await emit(host, "team:claim", null)).ok, false);
+  assert.equal((await emit(host, "team:release", [])).ok, false);
+  assert.equal((await emit(host, "ready", "yes")).ok, false);
+  assert.equal((await emit(host, "auction:start", null)).ok, false);
+  assert.equal((await emit(host, "room:join", "ABCD")).ok, false);
+  assert.equal((await emit(host, "room:resume", null)).ok, false);
+});
+
+test("deletes an empty room after ten minutes using one shared cleanup timer and stops its auction timer", async t => {
+  let time = 1_000;
+  let cleanupCallback;
+  let cleanupSetCount = 0;
+  const clearedCleanup = [];
+  const clearedAuctions = [];
+  const f = await fixture({
+    now: () => time,
+    codeFactory: () => "ABCD",
+    setRoomCleanupIntervalFn(callback, interval) {
+      cleanupSetCount++;
+      assert.equal(interval, 60_000);
+      cleanupCallback = callback;
+      return "cleanup-timer";
+    },
+    clearRoomCleanupIntervalFn(timer) { clearedCleanup.push(timer); },
+    auctionOptions: {
+      players: [{ name: "Only Player", role: "BAT", nationality: "IN", rating: 75, basePriceCr: 1, stats: {} }],
+      timers: { LOT_SECONDS: 100, BID_SECONDS: 100, HOLD_SECONDS: 4, TICK_MS: 1000 },
+      setIntervalFn: () => "auction-timer",
+      clearIntervalFn: timer => clearedAuctions.push(timer)
+    }
+  });
+  t.after(() => f.close());
+  const host = await f.client();
+  await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
+  await emit(host, "team:claim", { clientId: "host-id", team: "CSK" });
+  await emit(host, "ready", { ready: true });
+  assert.equal((await emit(host, "auction:start", { clientId: "host-id" })).ok, true);
+  host.disconnect();
+  for (let attempt = 0; attempt < 30 && f.roomsApi.rooms.get("ABCD").emptySince === null; attempt++) await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(f.roomsApi.rooms.get("ABCD").emptySince, time);
+  assert.equal(cleanupSetCount, 1);
+  time += 10 * 60 * 1000;
+  cleanupCallback();
+  assert.equal(f.roomsApi.rooms.has("ABCD"), false);
+  assert.deepEqual(clearedAuctions, ["auction-timer"]);
+  assert.deepEqual(clearedCleanup, []);
+  f.roomsApi.stopAuctions();
+  assert.deepEqual(clearedCleanup, ["cleanup-timer"]);
 });

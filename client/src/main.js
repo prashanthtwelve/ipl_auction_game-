@@ -74,6 +74,14 @@ function showResults(state) {
   renderResults(resultsModel, resultsEls);
 }
 
+function showJoinFailure(reason) {
+  $("home").hidden = false;
+  $("lobby").hidden = true;
+  $("stage").hidden = true;
+  $("end").hidden = true;
+  showMessage("hs", reason || "Could not join the room.");
+}
+
 function enterLobby(code, state, savedNickname) {
   if (roomCode && roomCode !== code) auctionState = null;
   roomCode = code;
@@ -116,7 +124,7 @@ $("jn").addEventListener("click", () => {
   nickname = $("nick").value.trim();
   roomCode = $("jc").value.trim().toUpperCase();
   socket.emit("room:join", { code: roomCode, nickname, clientId }, response => {
-    if (!response?.ok) showMessage("hs", response?.reason || "Could not join the room.");
+    if (!response?.ok) showJoinFailure(response?.reason);
     else enterLobby(response.code, response.state, response.nickname);
   });
 });
