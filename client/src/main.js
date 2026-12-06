@@ -1,6 +1,7 @@
 import { io } from "socket.io-client";
 import { EMO, TEAMS, TM } from "./ui-constants.js";
 import { buildInviteLink, parseRoomParam } from "./invite.js";
+import { buildLobbyModel } from "./lobby-model.js";
 import { buildStageModel } from "./stage-model.js";
 import { renderStage } from "./stage.js";
 import "./style.css";
@@ -191,47 +192,55 @@ $("go").addEventListener("click", () => {
   });
 });
 
+$("rdy").addEventListener("click", () => {
+  if (!lobbyState) return;
+  const model = buildLobbyModel(lobbyState, clientId);
+  if (model.rdy.show) sendWithAck("ready", { ready: !model.myReady }, "lw");
+});
+
 function renderLobby() {
   if (!lobbyState) return;
+  const model = buildLobbyModel(lobbyState, clientId);
   $("lc").textContent = roomCode.toUpperCase();
   const grid = $("grid");
   grid.textContent = "";
-  let count = 0;
-  let mine = "";
-
-  TEAMS.forEach(team => {
-    const owner = lobbyState.teams[team[0]];
-    if (owner) count++;
-    if (owner?.clientId === clientId) mine = team[0];
-
+  model.tiles.forEach(team => {
+    const owner = lobbyState.teams[team.code];
     const tile = document.createElement("button");
-    tile.className = "tile" + (owner ? (owner.clientId === clientId ? " mine" : " taken") : "");
-    tile.style.setProperty("--c", team[2]);
+    tile.className = "tile" + (team.ownerClass ? " " + team.ownerClass : "") + (team.ready ? " ok" : "");
+    tile.style.setProperty("--c", team.color);
     const code = document.createElement("span");
     code.className = "tc";
-    code.textContent = team[0];
+    code.textContent = team.code;
     const city = document.createElement("span");
     city.className = "tn";
-    city.textContent = team[1];
+    city.textContent = team.city;
     const ownerName = document.createElement("span");
     ownerName.className = "to";
-    ownerName.textContent = owner ? (owner.clientId === clientId ? owner.nickname + " (you)" : owner.nickname) : "Offline";
+    ownerName.textContent = team.ownerText;
     tile.appendChild(code);
     tile.appendChild(city);
     tile.appendChild(ownerName);
+    if (team.hasOwner) {
+      const ready = document.createElement("span");
+      ready.className = "tr";
+      ready.textContent = team.readyLabel;
+      tile.appendChild(ready);
+    }
     tile.addEventListener("click", () => {
       if (owner?.clientId === clientId) {
-        sendWithAck("team:release", { clientId, team: team[0] }, "lw");
+        sendWithAck("team:release", { clientId, team: team.code }, "lw");
       } else {
-        sendWithAck("team:claim", { clientId, team: team[0] }, "lw");
+        sendWithAck("team:claim", { clientId, team: team.code }, "lw");
       }
     });
     grid.appendChild(tile);
   });
 
-  $("ln").textContent = count + " of 10 online";
-  const isHost = lobbyState.hostId === clientId;
-  $("go").hidden = !isHost;
-  $("go").disabled = count < 1 || !mine;
-  $("lw").textContent = isHost ? (mine ? "Start when your friends have claimed their teams." : "Claim a team first, then start.") : "Waiting for the host to start.";
+  $("ln").textContent = model.onlineText;
+  $("rdy").hidden = !model.rdy.show;
+  $("rdy").textContent = model.rdy.text;
+  $("go").hidden = !model.go.show;
+  $("go").disabled = model.go.disabled;
+  $("lw").textContent = model.statusText;
 }
