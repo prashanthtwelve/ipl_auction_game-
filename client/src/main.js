@@ -1,10 +1,11 @@
 import { io } from "socket.io-client";
 import { EMO, TEAMS, TM } from "./ui-constants.js";
+import { buildInviteLink, parseRoomParam } from "./invite.js";
 import { buildStageModel } from "./stage-model.js";
 import { renderStage } from "./stage.js";
 import "./style.css";
 
-const socket = io();
+const socket = io(`${location.protocol}//${location.hostname}:3000`);
 const clientIdKey = "auctionNightClientId";
 let clientId = localStorage.getItem(clientIdKey);
 if (!clientId) {
@@ -20,6 +21,11 @@ let toastTimer = null;
 
 const $ = id => document.getElementById(id);
 const showMessage = (id, message) => { $(id).textContent = message || ""; };
+const inviteCode = parseRoomParam(location.search);
+if (inviteCode) {
+  $("jc").value = inviteCode;
+  $("nick").focus();
+}
 const stageEls = Object.fromEntries(["sr", "sm", "trole", "tnat", "trate", "pname", "stats", "base", "bid", "badge", "tnum", "arc", "talk", "bidbtn", "strip", "blog", "stamp", "stxt", "ssub", "av", "toast"].map(id => [id, $(id)]));
 let lastReactionAt = 0;
 
@@ -171,11 +177,8 @@ socket.on("room:error", data => showMessage($("lobby").hidden ? "hs" : "lw", dat
 
 $("lc").addEventListener("click", async () => {
   try {
-    await navigator.clipboard.writeText(roomCode);
-    showMessage("lw", "Room code copied.");
-  } catch {
-    showMessage("lw", "Room code: " + roomCode);
-  }
+    await navigator.clipboard.writeText(buildInviteLink(location.origin, roomCode));
+  } catch {}
 });
 
 $("go").addEventListener("click", () => {
