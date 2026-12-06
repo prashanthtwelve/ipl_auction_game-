@@ -1,12 +1,14 @@
 import { randomInt } from "node:crypto";
+import { createAuctionEngine } from "./auction.js";
 
 const TEAM_CODES = ["CSK", "MI", "RCB", "KKR", "DC", "SRH", "RR", "PBKS", "GT", "LSG"];
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_NICKNAME_LENGTH = 16;
 
-export function attachRoomHandlers(io, { codeFactory = createRoomCode } = {}) {
+export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOptions = {} } = {}) {
   const rooms = new Map();
   const sessions = new Map();
+  const auction = createAuctionEngine(io, rooms, auctionOptions);
 
   io.on("connection", socket => {
     socket.on("room:create", (payload = {}, ack = () => {}) => {
@@ -26,6 +28,7 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode } = {}) {
       const state = lobbyState(room);
       ack({ ok: true, code, nickname: member.nickname, state });
       io.to(code).emit("room:state", state);
+      auction.sendState(socket, room);
     });
 
     socket.on("room:join", (payload = {}, ack = () => {}) => {
@@ -53,6 +56,7 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode } = {}) {
       const state = lobbyState(room);
       ack({ ok: true, code, nickname: member.nickname, state });
       io.to(code).emit("room:state", state);
+      auction.sendState(socket, room);
     });
 
     socket.on("room:resume", (payload = {}, ack = () => {}) => {
@@ -68,6 +72,7 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode } = {}) {
       const state = lobbyState(room);
       ack({ ok: true, code, nickname: member.nickname, team: member.team, state });
       io.to(code).emit("room:state", state);
+      auction.sendState(socket, room);
     });
 
     socket.on("team:claim", (payload = {}, ack = () => {}) => {
@@ -104,14 +109,22 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode } = {}) {
       if (member.clientId !== room.hostId) return ack(fail("Only the host can start the auction."));
       if (room.phase !== "lobby") return ack(fail("The auction has already started."));
       if (room.teams.size === 0) return ack(fail("At least one team must be claimed."));
-      room.phase = "auction";
-      const state = lobbyState(room);
-      ack({ ok: true, state });
-      io.to(room.code).emit("room:state", state);
+      const result = auction.startAuction(room);
+      if (!result.ok) return ack(result);
+      io.to(room.code).emit("room:state", lobbyState(room));
+      ack(result);
     });
   });
 
-  return { rooms };
+  function deleteRoom(code) {
+    const room = rooms.get(code);
+    if (!room) return false;
+    auction.deleteRoom(code);
+    for (const clientId of room.members.keys()) sessions.delete(clientId);
+    return true;
+  }
+
+  return { rooms, deleteRoom, stopAuctions: auction.stopAll };
 }
 
 function lobbyState(room) {
@@ -128,7 +141,7 @@ function getMember(socket, rooms, clientId) {
   const validId = validateClientId(clientId);
   if (!room || !validId || socket.data.clientId !== validId) return { error: "Join a room first." };
   const member = room.members.get(validId);
-  if (!member) return { error: "Join a room first." };
+  if (!member || member.socketId !== socket.id) return { error: "Join a room first." };
   return { room, member };
 }
 
