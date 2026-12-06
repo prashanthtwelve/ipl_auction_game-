@@ -34,6 +34,17 @@ export function renderStage(model, els) {
     els.strip.appendChild(element);
   });
 
+  els.blog.textContent = "";
+  if (model.logLines.length === 0) {
+    els.blog.textContent = model.logEmpty;
+  } else {
+    model.logLines.forEach(line => {
+      const element = document.createElement("div");
+      element.textContent = line;
+      els.blog.appendChild(element);
+    });
+  }
+
   if (model.stamp.show) {
     els.stxt.textContent = model.stamp.big;
     els.ssub.textContent = model.stamp.sub;

@@ -1,5 +1,5 @@
 import { io } from "socket.io-client";
-import { TEAMS, TM } from "./ui-constants.js";
+import { EMO, TEAMS, TM } from "./ui-constants.js";
 import { buildStageModel } from "./stage-model.js";
 import { renderStage } from "./stage.js";
 import "./style.css";
@@ -20,7 +20,22 @@ let toastTimer = null;
 
 const $ = id => document.getElementById(id);
 const showMessage = (id, message) => { $(id).textContent = message || ""; };
-const stageEls = Object.fromEntries(["sr", "sm", "trole", "tnat", "trate", "pname", "stats", "base", "bid", "badge", "tnum", "arc", "talk", "bidbtn", "strip", "stamp", "stxt", "ssub", "av", "toast"].map(id => [id, $(id)]));
+const stageEls = Object.fromEntries(["sr", "sm", "trole", "tnat", "trate", "pname", "stats", "base", "bid", "badge", "tnum", "arc", "talk", "bidbtn", "strip", "blog", "stamp", "stxt", "ssub", "av", "toast"].map(id => [id, $(id)]));
+let lastReactionAt = 0;
+
+EMO.forEach(emoji => {
+  const button = document.createElement("button");
+  button.className = "em";
+  button.textContent = emoji;
+  button.setAttribute("aria-label", "React " + emoji);
+  button.addEventListener("click", () => {
+    const now = Date.now();
+    if (now - lastReactionAt < 400) return;
+    lastReactionAt = now;
+    socket.emit("react", { emoji });
+  });
+  $("react").appendChild(button);
+});
 
 function updateMyTeam(state) {
   const entry = TEAMS.find(([code]) => state.teams[code]?.clientId === clientId);
@@ -105,6 +120,43 @@ socket.on("auction:state", state => {
 });
 
 stageEls.bidbtn.addEventListener("click", () => socket.emit("bid"));
+
+function sendChat() {
+  const input = $("cin");
+  const text = input.value.trim();
+  if (!text) return;
+  socket.emit("chat", { text });
+  input.value = "";
+}
+
+$("csend").addEventListener("click", sendChat);
+$("cin").addEventListener("keydown", event => {
+  if (event.key === "Enter") sendChat();
+});
+
+socket.on("react:fx", data => {
+  if (!EMO.includes(data?.emoji)) return;
+  const floating = document.createElement("span");
+  floating.className = "fl";
+  floating.textContent = data.emoji;
+  floating.style.left = (10 + Math.random() * 80) + "%";
+  $("fx").appendChild(floating);
+  setTimeout(() => floating.remove(), 1700);
+});
+
+socket.on("chat:message", data => {
+  if (typeof data?.name !== "string" || typeof data?.text !== "string") return;
+  const log = $("clog");
+  const line = document.createElement("div");
+  line.className = "cl";
+  const name = document.createElement("b");
+  name.textContent = data.name + ": ";
+  line.appendChild(name);
+  line.appendChild(document.createTextNode(data.text));
+  log.appendChild(line);
+  while (log.children.length > 40) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+});
 
 socket.on("bid:denied", data => {
   if (toastTimer !== null) clearTimeout(toastTimer);
