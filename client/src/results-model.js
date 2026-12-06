@@ -27,7 +27,7 @@ export function buildResultsModel(state, roomCode) {
     return {
       color: TM[sale.team][2],
       title: prefix + sale.player.name,
-      detail: sale.team + " paid " + fmt(sale.price) + " for a player rated " + sale.player.rating
+      detail: sale.team + " paid " + fmt(sale.priceCr) + " for a player rated " + sale.player.rating
     };
   }) : [];
 

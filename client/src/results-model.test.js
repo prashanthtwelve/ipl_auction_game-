@@ -88,3 +88,11 @@ test("builds the three award labels, details, and buyer colors in order", () => 
   ]);
   assert.equal(model.awardsEmpty, "");
 });
+
+test("formats the crores priceCr field for award details", () => {
+  const bestBargain = awardSale(1, "MI", 5, "Price Field", 90);
+  bestBargain.priceCr = 3.25;
+  const awards = { bestBargain, biggestOverspend: bestBargain, topStarBuy: bestBargain };
+  const model = buildResultsModel(makeState([], awards, [bestBargain]), "ROOM");
+  assert.equal(model.awards[0].detail, "MI paid " + fmt(3.25) + " for a player rated 90");
+});

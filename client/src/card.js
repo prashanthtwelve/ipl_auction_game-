@@ -1,0 +1,44 @@
+export function drawResultCard(card) {
+  const W = 1080;
+  const H = 300 + card.rows.length * 130 + 60;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext("2d");
+  g.fillStyle = "#07090F";
+  g.fillRect(0, 0, W, H);
+  const gr = g.createRadialGradient(W / 2, 0, 0, W / 2, 0, 700);
+  gr.addColorStop(0, "rgba(255,233,168,.28)");
+  gr.addColorStop(1, "rgba(255,233,168,0)");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = "#FFE9A8";
+  g.font = '120px "Bebas Neue",Impact,sans-serif';
+  g.fillText("AUCTION NIGHT", 60, 150);
+  g.fillStyle = "#9AA4BD";
+  g.font = "600 34px Manrope,Arial,sans-serif";
+  g.fillText("Room " + card.room.toUpperCase() + " · Final standings", 60, 210);
+  card.rows.forEach(row => {
+    const y = 260 + (row.rank - 1) * 130;
+    const winner = row.rank === 1;
+    g.fillStyle = winner ? "#2A2412" : "#121827";
+    g.fillRect(60, y, 960, 110);
+    g.fillStyle = row.color;
+    g.fillRect(60, y, 14, 110);
+    g.fillStyle = winner ? "#E8B84A" : "#F3F0E6";
+    g.font = '80px "Bebas Neue",Impact,sans-serif';
+    g.fillText(String(row.rank), 100, y + 82);
+    g.fillStyle = "#F3F0E6";
+    g.font = "800 40px Manrope,Arial,sans-serif";
+    g.fillText(row.team + (winner ? "  WINNER" : ""), 180, y + 50);
+    g.fillStyle = "#9AA4BD";
+    g.font = "600 28px Manrope,Arial,sans-serif";
+    g.fillText(row.owner, 180, y + 90);
+    g.fillStyle = winner ? "#E8B84A" : "#F3F0E6";
+    g.font = '80px "Bebas Neue",Impact,sans-serif';
+    g.textAlign = "right";
+    g.fillText(row.total.toFixed(1), 1000, y + 82);
+    g.textAlign = "left";
+  });
+  return canvas;
+}

@@ -2,6 +2,9 @@ import { io } from "socket.io-client";
 import { EMO, TEAMS, TM } from "./ui-constants.js";
 import { buildInviteLink, parseRoomParam } from "./invite.js";
 import { buildLobbyModel } from "./lobby-model.js";
+import { drawResultCard } from "./card.js";
+import { buildResultsModel } from "./results-model.js";
+import { renderResults } from "./results.js";
 import { buildStageModel } from "./stage-model.js";
 import { renderStage } from "./stage.js";
 import "./style.css";
@@ -18,10 +21,12 @@ let roomCode = "";
 let lobbyState = null;
 let myTeam = null;
 let auctionState = null;
+let resultsModel = null;
 let toastTimer = null;
 
 const $ = id => document.getElementById(id);
 const showMessage = (id, message) => { $(id).textContent = message || ""; };
+const resultsEls = { sqs: $("sqs"), awards: $("awards") };
 const inviteCode = parseRoomParam(location.search);
 if (inviteCode) {
   $("jc").value = inviteCode;
@@ -54,7 +59,19 @@ function showAuction(state) {
   $("home").hidden = true;
   $("lobby").hidden = true;
   $("stage").hidden = false;
+  $("end").hidden = true;
   renderStage(buildStageModel(state, myTeam, roomCode), stageEls);
+}
+
+function showResults(state) {
+  auctionState = state;
+  resultsModel = buildResultsModel(state, roomCode);
+  $("home").hidden = true;
+  $("lobby").hidden = true;
+  $("stage").hidden = true;
+  $("end").hidden = false;
+  $("cardnote").textContent = "";
+  renderResults(resultsModel, resultsEls);
 }
 
 function enterLobby(code, state, savedNickname) {
@@ -123,7 +140,8 @@ socket.on("room:state", state => {
 });
 
 socket.on("auction:state", state => {
-  if (state.phase === "auction" || state.phase === "end") showAuction(state);
+  if (state.phase === "auction") showAuction(state);
+  else if (state.phase === "end") showResults(state);
 });
 
 stageEls.bidbtn.addEventListener("click", () => socket.emit("bid"));
@@ -196,6 +214,32 @@ $("rdy").addEventListener("click", () => {
   if (!lobbyState) return;
   const model = buildLobbyModel(lobbyState, clientId);
   if (model.rdy.show) sendWithAck("ready", { ready: !model.myReady }, "lw");
+});
+
+$("savecard").addEventListener("click", () => {
+  const note = $("cardnote");
+  note.textContent = "";
+  if (!resultsModel) return;
+  try {
+    const canvas = drawResultCard(resultsModel.card);
+    canvas.toBlob(blob => {
+      if (!blob) {
+        note.textContent = "Could not make the image.";
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "auction-results.png";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      note.textContent = "Saved.";
+    }, "image/png");
+  } catch {
+    note.textContent = "Could not make the image.";
+  }
 });
 
 function renderLobby() {
