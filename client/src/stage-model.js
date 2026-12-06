@@ -61,6 +61,8 @@ export function buildStageModel(state, myTeam, roomCode) {
         color
       };
     }),
+    logLines: [...state.bidLog].reverse().map(entry => entry.team + " bid " + fmt(entry.bid)),
+    logEmpty: "No bids yet on this player.",
     lotKey: lot.index,
     avatarIndex: player.id,
     avatarPlayer: [player.name, player.role, player.nationality]

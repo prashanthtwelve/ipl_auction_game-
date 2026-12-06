@@ -114,3 +114,20 @@ test("builds spectator pill and ordered chips with the viewer marked mine", () =
     { code: "LSG", label: "LSG · Last", detail: "₹4.00 Cr left · 1 bought", mine: false, color: TEAMS[9][2] }
   ]);
 });
+
+test("builds newest-first bid log lines and the empty-log message", () => {
+  const state = makeState();
+  state.bidLog = [
+    { team: "CSK", bid: 4.75 },
+    { team: "MI", bid: 5 },
+    { team: "RCB", bid: 5.5 }
+  ];
+  const model = buildStageModel(state, null, "ROOM");
+  assert.deepEqual(model.logLines, ["RCB bid ₹5.50 Cr", "MI bid ₹5.00 Cr", "CSK bid ₹4.75 Cr"]);
+  assert.equal(model.logEmpty, "No bids yet on this player.");
+  assert.deepEqual(state.bidLog.map(entry => entry.team), ["CSK", "MI", "RCB"]);
+
+  const emptyModel = buildStageModel(makeState(), null, "ROOM");
+  assert.deepEqual(emptyModel.logLines, []);
+  assert.equal(emptyModel.logEmpty, "No bids yet on this player.");
+});

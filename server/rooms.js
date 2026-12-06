@@ -4,10 +4,12 @@ import { createAuctionEngine } from "./auction.js";
 const TEAM_CODES = ["CSK", "MI", "RCB", "KKR", "DC", "SRH", "RR", "PBKS", "GT", "LSG"];
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_NICKNAME_LENGTH = 16;
+const REACTIONS = new Set(["🔥", "👏", "😱", "😂"]);
 
-export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOptions = {} } = {}) {
+export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOptions = {}, now = Date.now } = {}) {
   const rooms = new Map();
   const sessions = new Map();
+  const lastReactionAt = new Map();
   const auction = createAuctionEngine(io, rooms, auctionOptions);
 
   io.on("connection", socket => {
@@ -75,6 +77,29 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOp
       auction.sendState(socket, room);
     });
 
+    socket.on("chat", (payload = {}) => {
+      const { room, member, error } = getMember(socket, rooms, socket.data.clientId);
+      if (error) return;
+      const text = payload && typeof payload === "object" && typeof payload.text === "string"
+        ? payload.text.trim().slice(0, 120)
+        : "";
+      if (!text) return;
+      const name = (member.nickname + (member.team ? " (" + member.team + ")" : "")).slice(0, 24);
+      io.to(room.code).emit("chat:message", { name, text });
+    });
+
+    socket.on("react", (payload = {}) => {
+      const { room, member, error } = getMember(socket, rooms, socket.data.clientId);
+      if (error) return;
+      const emoji = payload && typeof payload === "object" ? payload.emoji : null;
+      if (!REACTIONS.has(emoji)) return;
+      const sentAt = now();
+      const previous = lastReactionAt.get(member.clientId);
+      if (previous !== undefined && sentAt - previous < 300) return;
+      lastReactionAt.set(member.clientId, sentAt);
+      io.to(room.code).emit("react:fx", { emoji });
+    });
+
     socket.on("team:claim", (payload = {}, ack = () => {}) => {
       const { room, member, error } = getMember(socket, rooms, payload.clientId);
       if (error) return ack(fail(error));
@@ -120,7 +145,10 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOp
     const room = rooms.get(code);
     if (!room) return false;
     auction.deleteRoom(code);
-    for (const clientId of room.members.keys()) sessions.delete(clientId);
+    for (const clientId of room.members.keys()) {
+      sessions.delete(clientId);
+      lastReactionAt.delete(clientId);
+    }
     return true;
   }
 
