@@ -21,7 +21,7 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOp
       do { code = codeFactory(); } while (rooms.has(code));
       const room = { code, hostId: identity.clientId, phase: "lobby", members: new Map(), teams: new Map() };
       rooms.set(code, room);
-      const member = { ...identity, team: null, socketId: socket.id };
+      const member = { ...identity, team: null, ready: false, socketId: socket.id };
       room.members.set(identity.clientId, member);
       sessions.set(identity.clientId, code);
       socket.data.clientId = identity.clientId;
@@ -48,7 +48,7 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOp
       } else {
         const identity = validateIdentity(payload);
         if (!identity.ok) return ack(identity);
-        member = { ...identity, team: null, socketId: socket.id };
+        member = { ...identity, team: null, ready: false, socketId: socket.id };
         room.members.set(clientId, member);
         sessions.set(clientId, code);
       }
@@ -108,7 +108,8 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOp
       if (room.phase !== "lobby") return ack(fail("The auction has already started."));
       const ownerId = room.teams.get(team);
       if (ownerId && ownerId !== member.clientId) return ack(fail("That team is already taken."));
-      if (member.team && member.team !== team) return ack(fail("Release your current team first."));
+      if (member.team && member.team !== team) room.teams.delete(member.team);
+      if (member.team !== team) member.ready = false;
       room.teams.set(team, member.clientId);
       member.team = team;
       const state = lobbyState(room);
@@ -123,6 +124,19 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOp
       if (room.phase !== "lobby") return ack(fail("The auction has already started."));
       room.teams.delete(member.team);
       member.team = null;
+      member.ready = false;
+      const state = lobbyState(room);
+      ack({ ok: true, state });
+      io.to(room.code).emit("room:state", state);
+    });
+
+    socket.on("ready", (payload = {}, ack = () => {}) => {
+      const { room, member, error } = getMember(socket, rooms, socket.data.clientId);
+      if (error) return ack(fail(error));
+      if (!member.team || room.teams.get(member.team) !== member.clientId) return ack(fail("Claim a team first."));
+      if (room.phase !== "lobby") return ack(fail("The auction has already started."));
+      if (!payload || typeof payload.ready !== "boolean") return ack(fail("Ready must be true or false."));
+      member.ready = payload.ready;
       const state = lobbyState(room);
       ack({ ok: true, state });
       io.to(room.code).emit("room:state", state);
@@ -134,6 +148,9 @@ export function attachRoomHandlers(io, { codeFactory = createRoomCode, auctionOp
       if (member.clientId !== room.hostId) return ack(fail("Only the host can start the auction."));
       if (room.phase !== "lobby") return ack(fail("The auction has already started."));
       if (room.teams.size === 0) return ack(fail("At least one team must be claimed."));
+      if ([...room.teams.values()].some(clientId => !room.members.get(clientId)?.ready)) {
+        return ack(fail("Everyone must be ready first."));
+      }
       const result = auction.startAuction(room);
       if (!result.ok) return ack(result);
       io.to(room.code).emit("room:state", lobbyState(room));
@@ -159,7 +176,7 @@ function lobbyState(room) {
   const teams = Object.fromEntries(TEAM_CODES.map(code => {
     const ownerId = room.teams.get(code);
     const member = ownerId && room.members.get(ownerId);
-    return [code, member ? { clientId: member.clientId, nickname: member.nickname } : null];
+    return [code, member ? { clientId: member.clientId, nickname: member.nickname, ready: member.ready === true } : null];
   }));
   return { code: room.code, hostId: room.hostId, phase: room.phase, teams };
 }

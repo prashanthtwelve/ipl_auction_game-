@@ -189,6 +189,7 @@ test("chat and reactions remain available during auction and end phases", async 
   const host = await f.client();
   await createRoom(host);
   await ack(host, "team:claim", { clientId: "host-id", team: "CSK" });
+  await ack(host, "ready", { ready: true });
   await ack(host, "auction:start", { clientId: "host-id" });
   const room = f.roomsApi.rooms.get("ABCD");
   const chat = watch(host, "chat:message");

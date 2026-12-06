@@ -63,7 +63,9 @@ async function createAndStart(f, { guest = true } = {}) {
     other = await f.client();
     await emit(other, "room:join", { code: "ABCD", nickname: "Guest", clientId: "guest-id" });
     await emit(other, "team:claim", { clientId: "guest-id", team: "MI" });
+    await emit(other, "ready", { ready: true });
   }
+  await emit(host, "ready", { ready: true });
   const started = await emit(host, "auction:start", { clientId: "host-id" });
   assert.equal(started.ok, true, started.reason);
   return { host, other, started: started.state };
