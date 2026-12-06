@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buildStageModel } from "./stage-model.js";
 import { fmt, LAB, TEAMS } from "./ui-constants.js";
 
-function makeState({ role = "BAT", nationality = "IN", team2026 = "RR", leadTeam = null, secondsLeft = 8, sold = null, myTeams = {} } = {}) {
+function makeState({ role = "BAT", nationality = "IN", team2026 = "RR", leadTeam = null, secondsLeft = 15, lotSeconds = 15, sold = null, myTeams = {} } = {}) {
   const stats = Object.fromEntries(LAB[role].map((label, index) => [label, "value " + index]));
   const player = { id: 17, name: "Sample Player", role, nationality, team2026, rating: 88, basePriceCr: 2.5, stats };
   const teams = {
@@ -18,6 +18,7 @@ function makeState({ role = "BAT", nationality = "IN", team2026 = "RR", leadTeam
     nextBid: 5.5,
     leadTeam,
     secondsLeft,
+    lotSeconds,
     sold,
     holdLeft: sold ? 3 : 0,
     bidLog: [],
@@ -67,12 +68,14 @@ test("uses the exact talk text and checks sold, leader, and timer branches in or
   assert.equal(buildStageModel(makeState({ sold: { team: null, price: null } }), null, "ROOM").talk, "No bids. Next lot in 3…");
 });
 
-test("maps the countdown ring at 8, 6, 4, and 0 seconds", () => {
-  assert.equal(buildStageModel(makeState({ secondsLeft: 8 }), null, "ROOM").ringOffset, 0);
-  assert.equal(buildStageModel(makeState({ secondsLeft: 6 }), null, "ROOM").ringOffset, 50.25);
-  assert.equal(buildStageModel(makeState({ secondsLeft: 4 }), null, "ROOM").ringOffset, 100.5);
+test("maps the countdown ring against lotSeconds and falls back to 15 seconds", () => {
+  assert.equal(buildStageModel(makeState({ secondsLeft: 15 }), null, "ROOM").ringOffset, 0);
+  assert.ok(Math.abs(buildStageModel(makeState({ secondsLeft: 12 }), null, "ROOM").ringOffset - 40.2) < 1e-9);
+  assert.equal(buildStageModel(makeState({ secondsLeft: 7.5 }), null, "ROOM").ringOffset, 100.5);
   assert.equal(buildStageModel(makeState({ secondsLeft: 0 }), null, "ROOM").ringOffset, 201);
-  assert.equal(buildStageModel(makeState({ secondsLeft: 12 }), null, "ROOM").ringOffset, 0);
+  const fallbackState = makeState({ secondsLeft: 7.5 });
+  delete fallbackState.lotSeconds;
+  assert.equal(buildStageModel(fallbackState, null, "ROOM").ringOffset, 100.5);
 });
 
 test("builds timer, stamp, and each bid button state", () => {

@@ -7,8 +7,8 @@ import {
   computeAwards
 } from "./rules/index.js";
 
-export const LOT_SECONDS = 8;
-export const BID_SECONDS = 6;
+export const LOT_SECONDS = 15;
+export const BID_SECONDS = 12;
 export const HOLD_SECONDS = 4;
 export const TICK_MS = 1000;
 
@@ -164,6 +164,7 @@ export function createAuctionEngine(io, rooms, options = {}) {
       nextBid: nextBid(runtime.bid, runtime.leadTeam !== null, player.basePriceCr),
       leadTeam: runtime.leadTeam,
       secondsLeft: runtime.secondsLeft,
+      lotSeconds: durations.LOT_SECONDS,
       sold: runtime.sold ? { team: runtime.sold.team, price: runtime.sold.price } : null,
       holdLeft: runtime.holdLeft,
       bidLog: runtime.bidLog.map(entry => ({ team: entry.team, bid: entry.bid })),

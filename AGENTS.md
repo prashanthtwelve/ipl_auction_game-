@@ -7,7 +7,7 @@ Multiplayer IPL auction web game. Node.js server (Express + Socket.IO) is the si
 - Purse Rs 120 Cr per team. Squad is exactly 11 players. Max 4 overseas.
 - Ideal XI: 1 WK, 4 BAT, 2 AR, 4 BOWL. Hybrid rule: role caps WK 2, BAT 5, AR 3, BOWL 5.
 - Player order: shuffled randomly once when the auction starts.
-- Clock: 8 s per player, a new bid resets it to 6 s. 4 s pause after SOLD/UNSOLD.
+- Clock: 15 s per player, a new bid resets it to 12 s. 4 s pause after SOLD/UNSOLD.
 - First bid = base price. Later bids add 0.25 Cr below 5 Cr, 0.50 Cr from 5 to 10 Cr, 1 Cr at 10 Cr and above.
 - Reject a bid if: already leading, not enough purse, squad full, overseas limit, role cap, or it leaves less than 0.30 Cr per remaining empty slot. Send the reason to that client.
 - Auction ends when every claimed team has 11 players or the pool runs out.

@@ -43,7 +43,7 @@ Team colors are in TEAMS. CSK badge text is dark (#1A1405), all others white.
 ## Animations (all defined in style.css, do not rewrite)
 - SOLD stamp: `slam` .45s cubic-bezier(.2,1.4,.4,1): starts scale 2.4 and transparent, lands at rotate(-8deg) scale 1. UNSOLD is the same in grey.
 - Reactions: element .fl rises 240px and fades over 1.6s (`rise`, ease-out), at a random left 10% to 90%, removed after 1700ms. Throttle 400ms per client.
-- Countdown ring: circle r=32, stroke-dasharray 201, stroke-dashoffset = 201 * (1 - secondsLeft / 8).
+- Countdown ring: circle r=32, stroke-dasharray 201, stroke-dashoffset = 201 * (1 - secondsLeft / lotSeconds).
 - Reduced motion: the stylesheet already disables animations. Keep that rule.
 
 ## Reactions (exact, in this order): 🔥 👏 😱 😂  (use EMO from ui-constants.js)

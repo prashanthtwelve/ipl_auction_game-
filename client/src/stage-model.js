@@ -1,6 +1,7 @@
 import { fmt, LAB, ROLE, TM, TEAMS } from "./ui-constants.js";
 
 export function buildStageModel(state, myTeam, roomCode) {
+  const lotSeconds = state.lotSeconds ?? 15;
   const { lot, bid, nextBid, leadTeam, secondsLeft, sold, holdLeft, teams } = state;
   const { player } = lot;
   const lotNumber = lot.index + 1;
@@ -40,7 +41,7 @@ export function buildStageModel(state, myTeam, roomCode) {
     bidText: fmt(bid),
     badge,
     timerText: sold ? "" : String(secondsLeft),
-    ringOffset: 201 * (1 - clamp(secondsLeft / 8, 0, 1)),
+    ringOffset: 201 * (1 - clamp(secondsLeft / lotSeconds, 0, 1)),
     talk,
     button,
     stamp: sold

@@ -73,7 +73,7 @@ async function createAndStart(f, { guest = true } = {}) {
 }
 
 function assertStateShape(state) {
-  assert.deepEqual(Object.keys(state), ["phase", "lot", "bid", "nextBid", "leadTeam", "secondsLeft", "sold", "holdLeft", "bidLog", "teams", "sales", "results"]);
+  assert.deepEqual(Object.keys(state), ["phase", "lot", "bid", "nextBid", "leadTeam", "secondsLeft", "lotSeconds", "sold", "holdLeft", "bidLog", "teams", "sales", "results"]);
   assert.deepEqual(Object.keys(state.lot), ["index", "total", "player"]);
   assert.deepEqual(Object.keys(state.lot.player), ["id", "name", "role", "nationality", "team2026", "rating", "basePriceCr", "stats"]);
   for (const team of Object.values(state.teams)) assert.deepEqual(Object.keys(team), ["owner", "purse", "count", "squadNames"]);
@@ -108,6 +108,7 @@ test("FAST uses the shortened lot, bid, and hold timers", async t => {
   t.after(() => f.close());
   const { host, started } = await createAndStart(f, { guest: false });
   assert.equal(started.secondsLeft, 4);
+  assert.equal(started.lotSeconds, 4);
   const bidState = waitForState(host, state => state.bidLog.length === 1);
   host.emit("bid");
   assert.equal((await bidState).secondsLeft, 3);
@@ -115,14 +116,15 @@ test("FAST uses the shortened lot, bid, and hold timers", async t => {
   assert.equal(soldState.holdLeft, 2);
 });
 
-test("default auction timers remain 8, 6, and 4 seconds", async t => {
+test("default auction timers remain 15, 12, and 4 seconds", async t => {
   const f = await fixture({ players: [player("Default timer")], timers: { TICK_MS: 10 } });
   t.after(() => f.close());
   const { host, started } = await createAndStart(f, { guest: false });
-  assert.equal(started.secondsLeft, 8);
+  assert.equal(started.secondsLeft, 15);
+  assert.equal(started.lotSeconds, 15);
   const bidState = waitForState(host, state => state.bidLog.length === 1);
   host.emit("bid");
-  assert.equal((await bidState).secondsLeft, 6);
+  assert.equal((await bidState).secondsLeft, 12);
   const soldState = await waitForState(host, state => state.sold?.team === "CSK");
   assert.equal(soldState.holdLeft, 4);
 });

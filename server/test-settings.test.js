@@ -16,7 +16,7 @@ test("accepts TEST_POOL at both valid bounds", () => {
 
 test("defaults preserve the existing full pool and auction timers", () => {
   assert.deepEqual(readTestSettings({}, 130), { poolSize: null, fast: false, timers: null });
-  assert.deepEqual([LOT_SECONDS, BID_SECONDS, HOLD_SECONDS], [8, 6, 4]);
+  assert.deepEqual([LOT_SECONDS, BID_SECONDS, HOLD_SECONDS], [15, 12, 4]);
 });
 
 test("FAST=1 maps to the shortened timer settings", () => {
