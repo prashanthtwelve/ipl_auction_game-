@@ -68,3 +68,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-o
 .fl{position:absolute;bottom:0;font-size:34px;animation:rise 1.6s ease-out forwards}
 @keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-240px);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Ready button (lobby addendum) */
+#rdy{margin-bottom:10px}
+.tile .tr{display:block;font-size:11px;font-weight:800;margin-top:2px;color:var(--mist)}
+.tile.ok .tr{color:var(--gold)}
