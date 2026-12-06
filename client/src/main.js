@@ -1,5 +1,7 @@
 import { io } from "socket.io-client";
 import { TEAMS, TM } from "./ui-constants.js";
+import { buildStageModel } from "./stage-model.js";
+import { renderStage } from "./stage.js";
 import "./style.css";
 
 const socket = io();
@@ -12,19 +14,45 @@ if (!clientId) {
 let nickname = "";
 let roomCode = "";
 let lobbyState = null;
+let myTeam = null;
+let auctionState = null;
+let toastTimer = null;
 
 const $ = id => document.getElementById(id);
 const showMessage = (id, message) => { $(id).textContent = message || ""; };
+const stageEls = Object.fromEntries(["sr", "sm", "trole", "tnat", "trate", "pname", "stats", "base", "bid", "badge", "tnum", "arc", "talk", "bidbtn", "strip", "stamp", "stxt", "ssub", "av", "toast"].map(id => [id, $(id)]));
+
+function updateMyTeam(state) {
+  const entry = TEAMS.find(([code]) => state.teams[code]?.clientId === clientId);
+  myTeam = entry ? entry[0] : null;
+}
+
+function showAuction(state) {
+  auctionState = state;
+  $("home").hidden = true;
+  $("lobby").hidden = true;
+  $("stage").hidden = false;
+  renderStage(buildStageModel(state, myTeam, roomCode), stageEls);
+}
 
 function enterLobby(code, state, savedNickname) {
+  if (roomCode && roomCode !== code) auctionState = null;
   roomCode = code;
   lobbyState = state;
   nickname = savedNickname;
+  updateMyTeam(state);
   $("nick").value = savedNickname;
   $("home").hidden = true;
-  $("lobby").hidden = false;
+  if (state.phase === "auction" || state.phase === "end") {
+    $("lobby").hidden = true;
+    $("stage").hidden = false;
+    if (auctionState) renderStage(buildStageModel(auctionState, myTeam, roomCode), stageEls);
+  } else {
+    $("lobby").hidden = false;
+    $("stage").hidden = true;
+  }
   showMessage("hs", "");
-  renderLobby();
+  if (!$("lobby").hidden) renderLobby();
 }
 
 function sendWithAck(eventName, payload, messageId) {
@@ -67,8 +95,24 @@ socket.on("connect", () => {
 socket.on("room:state", state => {
   if (!lobbyState || state.code === roomCode) {
     lobbyState = state;
+    updateMyTeam(state);
     if (!$("lobby").hidden) renderLobby();
   }
+});
+
+socket.on("auction:state", state => {
+  if (state.phase === "auction" || state.phase === "end") showAuction(state);
+});
+
+stageEls.bidbtn.addEventListener("click", () => socket.emit("bid"));
+
+socket.on("bid:denied", data => {
+  if (toastTimer !== null) clearTimeout(toastTimer);
+  stageEls.toast.textContent = typeof data?.reason === "string" ? data.reason : "";
+  toastTimer = setTimeout(() => {
+    stageEls.toast.textContent = "";
+    toastTimer = null;
+  }, 2500);
 });
 
 socket.on("room:error", data => showMessage($("lobby").hidden ? "hs" : "lw", data.reason));
@@ -85,7 +129,7 @@ $("lc").addEventListener("click", async () => {
 $("go").addEventListener("click", () => {
   socket.emit("auction:start", { clientId }, response => {
     if (!response?.ok) showMessage("lw", response?.reason || "Could not start the auction.");
-    else {
+    else if (response.state?.phase === "lobby") {
       lobbyState = response.state;
       renderLobby();
     }
