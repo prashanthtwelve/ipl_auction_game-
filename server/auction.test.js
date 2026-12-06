@@ -70,7 +70,7 @@ async function createAndStart(f, { guest = true } = {}) {
 }
 
 function assertStateShape(state) {
-  assert.deepEqual(Object.keys(state), ["phase", "lot", "bid", "leadTeam", "secondsLeft", "sold", "holdLeft", "bidLog", "teams", "sales", "results"]);
+  assert.deepEqual(Object.keys(state), ["phase", "lot", "bid", "nextBid", "leadTeam", "secondsLeft", "sold", "holdLeft", "bidLog", "teams", "sales", "results"]);
   assert.deepEqual(Object.keys(state.lot), ["index", "total", "player"]);
   assert.deepEqual(Object.keys(state.lot.player), ["id", "name", "role", "nationality", "team2026", "rating", "basePriceCr", "stats"]);
   for (const team of Object.values(state.teams)) assert.deepEqual(Object.keys(team), ["owner", "purse", "count", "squadNames"]);
@@ -89,6 +89,7 @@ test("opens the base price, increments at 5 and 10 Cr, and resets bid clock", as
   assert.equal(started.phase, "auction");
   assert.equal(started.lot.index, 0);
   assert.equal(started.bid, 4.75);
+  assert.equal(started.nextBid, 4.75);
   assert.equal(started.leadTeam, null);
   assert.equal(started.secondsLeft, 1);
   assert.equal(started.lot.total, 3);
@@ -98,20 +99,24 @@ test("opens the base price, increments at 5 and 10 Cr, and resets bid clock", as
   host.emit("bid");
   let state = await next;
   assert.equal(state.bid, 4.75);
+  assert.equal(state.nextBid, 5);
   assert.equal(state.leadTeam, "CSK");
   assert.equal(state.secondsLeft, 6);
   next = waitForState(other, state => state.bidLog.length === 2);
   other.emit("bid");
   state = await next;
   assert.equal(state.bid, 5);
+  assert.equal(state.nextBid, 5.5);
   next = waitForState(host, state => state.bidLog.length === 3);
   host.emit("bid");
   state = await next;
   assert.equal(state.bid, 5.5);
+  assert.equal(state.nextBid, 6);
 
   const secondLot = waitForState(host, state => state.lot.index === 1);
   state = await secondLot;
   assert.equal(state.bid, 9.5);
+  assert.equal(state.nextBid, 9.5);
   next = waitForState(host, state => state.bidLog.length === 1);
   host.emit("bid");
   state = await next;
@@ -120,10 +125,12 @@ test("opens the base price, increments at 5 and 10 Cr, and resets bid clock", as
   other.emit("bid");
   state = await next;
   assert.equal(state.bid, 10);
+  assert.equal(state.nextBid, 11);
   next = waitForState(host, state => state.bidLog.length === 3);
   host.emit("bid");
   state = await next;
   assert.equal(state.bid, 11);
+  assert.equal(state.nextBid, 12);
 });
 
 test("denies every invalid bid only to its sender", async t => {

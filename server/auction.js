@@ -157,6 +157,7 @@ export function createAuctionEngine(io, rooms, options = {}) {
         player: projectPlayer(player)
       },
       bid: runtime.bid,
+      nextBid: nextBid(runtime.bid, runtime.leadTeam !== null, player.basePriceCr),
       leadTeam: runtime.leadTeam,
       secondsLeft: runtime.secondsLeft,
       sold: runtime.sold ? { team: runtime.sold.team, price: runtime.sold.price } : null,
