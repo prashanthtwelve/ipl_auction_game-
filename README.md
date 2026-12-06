@@ -15,4 +15,16 @@ To open the development game on a phone, connect the phone and PC to the same Wi
 ## Production
 Run `npm run build`, then `npm start`. The server serves the client at http://localhost:3000. Health check: http://localhost:3000/health.
 
+## Deploy on Render
+
+1. Create an account at [render.com](https://render.com/).
+2. Connect your GitHub account to Render and authorize access to `prashanthtwelve/ipl_auction_game-`.
+3. In the Render dashboard, choose **New +**, then **Web Service**, and select this repository.
+4. Check that Render uses the Node runtime, the Free plan, health check path `/health`, and `NODE_VERSION=22` from `render.yaml`. If the dashboard has not filled the commands in, set the build command to `npm install && npm run build` and the start command to `npm start`.
+5. Choose **Create Web Service** and wait for the deployment to finish.
+6. Open the public URL Render shows for the service. The game should load from that URL.
+7. Create a room and share the invite as `URL/?room=CODE`, replacing `URL` with the public service URL and `CODE` with the room code.
+
+Free services sleep after inactivity, so the first load after a quiet period can take about a minute. Room data is held in memory and is lost whenever the server restarts.
+
 Player data lives in `data/players.json`.

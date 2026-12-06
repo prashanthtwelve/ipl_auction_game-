@@ -9,7 +9,7 @@ import { buildStageModel } from "./stage-model.js";
 import { renderStage } from "./stage.js";
 import "./style.css";
 
-const socket = io(`${location.protocol}//${location.hostname}:3000`);
+const socket = io(import.meta.env.DEV ? `${location.protocol}//${location.hostname}:3000` : location.origin);
 const clientIdKey = "auctionNightClientId";
 let clientId = localStorage.getItem(clientIdKey);
 if (!clientId) {

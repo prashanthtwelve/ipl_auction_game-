@@ -1,10 +1,11 @@
 import express from "express";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
-import path from "node:path";
 import { Server } from "socket.io";
 import { attachRoomHandlers } from "./rooms.js";
 import { registerHealthRoute } from "./health.js";
+import { registerClientRoutes } from "./client-routes.js";
+import { socketOptionsForEnvironment } from "./socket-policy.js";
 import { players } from "./rules/index.js";
 import { readTestSettings } from "./test-settings.js";
 
@@ -13,7 +14,7 @@ process.on("unhandledRejection", error => console.error("Unhandled rejection:", 
 
 const app = express();
 const httpServer = createServer(app);
-const io = new Server(httpServer, { cors: { origin: true }, maxHttpBufferSize: 10 * 1024 });
+const io = new Server(httpServer, socketOptionsForEnvironment(process.env.NODE_ENV));
 const testSettings = readTestSettings(process.env, players.length);
 const auctionOptions = {};
 if (testSettings.poolSize !== null) auctionOptions.poolSize = testSettings.poolSize;
@@ -26,6 +27,5 @@ console.log("Test settings active: " + (activeTestSettings.join(", ") || "none")
 const port = Number(process.env.PORT) || 3000;
 const clientDist = fileURLToPath(new URL("../client/dist", import.meta.url));
 registerHealthRoute(app, io, roomsApi);
-app.use(express.static(clientDist));
-app.get("*path", (_req, res, next) => res.sendFile(path.join(clientDist, "index.html"), error => error && next(error)));
+registerClientRoutes(app, clientDist);
 httpServer.listen(port, "0.0.0.0", () => console.log("Server listening on port " + port));
