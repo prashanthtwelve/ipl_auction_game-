@@ -73,10 +73,10 @@ async function createAndStart(f, { guest = true } = {}) {
 }
 
 function assertStateShape(state) {
-  assert.deepEqual(Object.keys(state), ["phase", "lot", "bid", "nextBid", "leadTeam", "secondsLeft", "lotSeconds", "sold", "holdLeft", "bidLog", "teams", "sales", "results"]);
+  assert.deepEqual(Object.keys(state), ["phase", "lot", "bid", "nextBid", "leadTeam", "secondsLeft", "lotSeconds", "sold", "holdLeft", "bidLog", "rem", "teams", "sales", "results"]);
   assert.deepEqual(Object.keys(state.lot), ["index", "total", "player"]);
   assert.deepEqual(Object.keys(state.lot.player), ["id", "name", "role", "nationality", "team2026", "rating", "basePriceCr", "stats"]);
-  for (const team of Object.values(state.teams)) assert.deepEqual(Object.keys(team), ["owner", "purse", "count", "squadNames"]);
+  for (const team of Object.values(state.teams)) assert.deepEqual(Object.keys(team), ["owner", "purse", "count", "overseas", "mix", "squadNames"]);
 }
 
 test("TEST_POOL limits the auction to the first N players in shuffled order", async t => {
@@ -394,4 +394,108 @@ test("catches auction timer errors without taking down the server", async t => {
   const error = await errorObserved;
   assert.ok(error instanceof Error);
   assert.equal(host.connected, true);
+});
+
+const manyPlayers = count => Array.from({ length: count }, (_, i) => player("Pool " + i));
+
+async function lobbyWithHost(f) {
+  const host = await f.client();
+  const created = await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
+  await emit(host, "team:claim", { clientId: "host-id", team: "CSK" });
+  await emit(host, "ready", { ready: true });
+  return { host, created };
+}
+
+test("the lobby state starts with lots 0 and reports the pool size", async t => {
+  const f = await fixture({ players: manyPlayers(50) });
+  t.after(() => f.close());
+  const { created } = await lobbyWithHost(f);
+  assert.equal(created.state.lots, 0);
+  assert.equal(created.state.poolSize, 50);
+});
+
+test("the host can choose 40 lots and the auction uses exactly 40", async t => {
+  const f = await fixture({ players: manyPlayers(50) });
+  t.after(() => f.close());
+  const { host } = await lobbyWithHost(f);
+  const set = await emit(host, "lots", { n: 40 });
+  assert.equal(set.ok, true);
+  assert.equal(set.state.lots, 40);
+  const started = await emit(host, "auction:start", { clientId: "host-id" });
+  assert.equal(started.ok, true, started.reason);
+  assert.equal(started.state.lot.total, 40);
+  assert.equal(started.state.rem.length, 39);
+});
+
+test("choosing 80 lots with a smaller pool uses the whole pool", async t => {
+  const f = await fixture({ players: manyPlayers(50) });
+  t.after(() => f.close());
+  const { host } = await lobbyWithHost(f);
+  assert.equal((await emit(host, "lots", { n: 80 })).ok, true);
+  const started = await emit(host, "auction:start", { clientId: "host-id" });
+  assert.equal(started.state.lot.total, 50);
+});
+
+test("lots 0 means all players", async t => {
+  const f = await fixture({ players: manyPlayers(50) });
+  t.after(() => f.close());
+  const { host } = await lobbyWithHost(f);
+  await emit(host, "lots", { n: 40 });
+  assert.equal((await emit(host, "lots", { n: 0 })).state.lots, 0);
+  const started = await emit(host, "auction:start", { clientId: "host-id" });
+  assert.equal(started.state.lot.total, 50);
+});
+
+test("lots is rejected for a non-host, for invalid values and after the auction starts", async t => {
+  const f = await fixture({ players: manyPlayers(50) });
+  t.after(() => f.close());
+  const { host } = await lobbyWithHost(f);
+  const guest = await f.client();
+  await emit(guest, "room:join", { code: "ABCD", nickname: "Guest", clientId: "guest-id" });
+  const notHost = await emit(guest, "lots", { n: 40 });
+  assert.equal(notHost.ok, false);
+  assert.match(notHost.reason, /host/i);
+  for (const bad of [41, -1, "40", null, 1e9, {}]) {
+    const result = await emit(host, "lots", { n: bad });
+    assert.equal(result.ok, false);
+  }
+  assert.equal((await emit(host, "lots", "40")).ok, false);
+  await emit(host, "auction:start", { clientId: "host-id" });
+  const late = await emit(host, "lots", { n: 40 });
+  assert.equal(late.ok, false);
+});
+
+test("TEST_POOL still wins over the host's lot choice", async t => {
+  const f = await fixture({ players: manyPlayers(50), poolSize: 7 });
+  t.after(() => f.close());
+  const { host } = await lobbyWithHost(f);
+  await emit(host, "lots", { n: 40 });
+  const started = await emit(host, "auction:start", { clientId: "host-id" });
+  assert.equal(started.state.lot.total, 7);
+});
+
+test("rem lists the players still to come in ascending id order, not auction order", async t => {
+  const f = await fixture({ players: manyPlayers(10), shuffle: items => [...items].reverse() });
+  t.after(() => f.close());
+  const { host } = await lobbyWithHost(f);
+  const started = await emit(host, "auction:start", { clientId: "host-id" });
+  const current = started.state.lot.player.id;
+  assert.equal(current, 9);
+  assert.deepEqual(started.state.rem, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(started.state.rem.includes(current), false);
+});
+
+test("team state reports overseas count and role mix after a sale", async t => {
+  const f = await fixture({ players: [player("Star", "WK", 1, "OS"), player("Next")], shuffle: items => items });
+  t.after(() => f.close());
+  const { host } = await lobbyWithHost(f);
+  const started = await emit(host, "auction:start", { clientId: "host-id" });
+  assert.deepEqual(started.state.teams.CSK.mix, { WK: 0, BAT: 0, AR: 0, BOWL: 0 });
+  assert.equal(started.state.teams.CSK.overseas, 0);
+  const sold = waitForState(host, state => state.sold?.team === "CSK");
+  host.emit("bid");
+  const state = await sold;
+  assert.equal(state.teams.CSK.overseas, 1);
+  assert.deepEqual(state.teams.CSK.mix, { WK: 1, BAT: 0, AR: 0, BOWL: 0 });
+  assert.equal(state.sales.length, 1);
 });

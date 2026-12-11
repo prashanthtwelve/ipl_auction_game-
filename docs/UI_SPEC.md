@@ -1,62 +1,37 @@
-# UI SPEC (locked). The approved look. Copy, do not redesign.
+# UI SPEC v4 (locked). Pitch-green look. Copy, do not redesign.
 
 ## Source of truth
-- client/src/style.css is the ONLY stylesheet. Import it once. Do not edit any value. Do not add other CSS files, CSS frameworks, UI libraries or inline styles (except `style.setProperty('--c', teamColor)` and badge colors as in docs/ui-reference.js).
-- client/src/ui-constants.js exports TEAMS, TM, LAB, ROLE, fmt, av, EMO. Import them. Do not retype or change them. `av(index, player)` returns the avatar SVG string; set it with innerHTML (it contains no user text).
-- docs/ui-markup.html is the exact markup for all four screens. Reproduce it element for element, same ids, same classes, same order, same text.
-- docs/ui-reference.js shows how each screen is filled (textContent only). Match its output exactly. Swap the prototype's local state for the real server state.
+- client/src/style.css is the ONLY stylesheet. Do not edit any value. No other CSS files, frameworks, libraries or inline styles (except style.setProperty('--c', color), the badge colors, and the ring offset).
+- client/src/ui-constants.js exports TEAMS, TM, LAB, ROLE, ROLE_COLOR, fmt, av, EMO. Import them. Never retype or change them.
+- docs/ui-markup.html is the exact markup for all screens: same ids, classes, order and text.
+- The renderers in client/src (stage.js, results.js, players.js, teams.js) fill screens with textContent only. Keep that pattern. The avatar call is described in docs/ui-addendum-v4.md.
 
-## Fonts (add to client/index.html <head>)
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
-- Display (class "disp"): Bebas Neue. Everything else: Manrope 15px base.
+## Fonts (add to client/index.html <head>, replacing the old font link)
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+- Headings, player name, team codes: IBM Plex Sans Condensed 700, uppercase (class "disp").
+- Numbers (bid, timer, room code, stats, need line, bid log): IBM Plex Mono.
+- Everything else: IBM Plex Sans 400/500/600, 15px base.
 
-## Exact sizes (already in style.css, listed so you can check)
-| Element | Font | Size |
-|---|---|---|
-| Home title h1 "Auction Night" | Bebas Neue | 76px, cream-gold, glow |
-| Room code (#lc) | Bebas Neue | 34px |
-| Team tile code (.tc) | Bebas Neue | 28px |
-| Team tile city (.tn) | Manrope | 12px |
-| Team tile owner (.to) | Manrope 800 | 13px |
-| Player name (#pname) | Bebas Neue | 42px |
-| Current bid (#bid) | Bebas Neue | 58px, gold glow |
-| Leading badge (#badge) | Bebas Neue | 22px, 56px circle in team color |
-| Timer number (#tnum) | Bebas Neue | 30px inside a 76px ring |
-| SOLD / UNSOLD stamp (#stxt) | Bebas Neue | 96px, rotated -8deg, 6px border |
-| Role / nationality / rating tags | Manrope 800 | 11px pills |
-| Stat label / value | Manrope | 11px / 16px (800) |
-| Pills (room, "You: CSK · 3/11") | Manrope 600 | 12px |
-| Notes, auctioneer line | Manrope | 13px / 800 for #talk |
-| Emoji reaction buttons | emoji | 24px in 54x46 buttons |
-| Floating emoji | emoji | 34px |
+## Key sizes (already in style.css)
+Home title 72px; room code 30px mono; team code 30px; player name 24 to 40px (scales with screen width: clamp(24px,8.2vw,40px)); current bid 34 to 46px mono (clamp(34px,10vw,46px)) on its own full-width row, with the leading badge and the clock on the row beneath; the jersey shrinks to 96px below 400px wide; leading badge 22px; timer 22px mono; SOLD stamp 88px; tags 11px uppercase; stats 11px label / 16px mono value.
 
-## Colors (tokens in style.css)
-night #07090F, steel #121827, line #26304A, flood #FFE9A8, gold #E8B84A, crimson #D6343B, mist #9AA4BD, ink #F3F0E6.
-Team colors are in TEAMS. CSK badge text is dark (#1A1405), all others white.
+## Colors
+night #0A140F, panel #11201A, line #243A30, bone #F1EEE0, mist #8DA398, ink #E4E8DD, ready green #7FD6A0, red #E5533D (SOLD and errors only). Team colors come from TEAMS. Flat only: no gradients, glows, text-shadows or blurred shadows anywhere.
 
-## Screens and order
-1. Home: h1 "Auction / Night" (two lines), subtitle, name input, Create room button, code input + Join button, status note, data note.
-2. Lobby: top bar (room code button + "N of 10 online" pill), instruction note, 2-column grid of 10 team tiles (left color bar, code, city, owner or "Offline"), Start auction button (host only), status note. Own tile has a gold outline and glow. Taken tiles are dimmed.
-3. Auction: top bar (Room CODE pill + "You: TEAM · n/11" or "Spectating"), then ONE card (.lot) containing: spotlight glow, avatar (132px wide) beside the tags + name + 2x2 stats, then the bid row (base + lot count / big bid, leading badge, countdown ring), the auctioneer line, the gold bid button, the red message line, and the SOLD/UNSOLD overlay. Under the card: team strip (chips), four reaction buttons, the "Chat and bid log" panel, and the floating-emoji layer.
-4. Results: "Hammer down." heading, ranked team cards (winner first), "Awards" heading with three award cards, gold Save result card button, note.
+## Screens
+Same four screens and same order as the markup file. The player plate is a JERSEY drawn by av(): team color shirt, the lot number big on the chest, surname underneath. Tags are plain uppercase labels separated by slashes, not pills.
 
-## Animations (all defined in style.css, do not rewrite)
-- SOLD stamp: `slam` .45s cubic-bezier(.2,1.4,.4,1): starts scale 2.4 and transparent, lands at rotate(-8deg) scale 1. UNSOLD is the same in grey.
-- Reactions: element .fl rises 240px and fades over 1.6s (`rise`, ease-out), at a random left 10% to 90%, removed after 1700ms. Throttle 400ms per client.
-- Countdown ring: circle r=32, stroke-dasharray 201, stroke-dashoffset = 201 * (1 - secondsLeft / lotSeconds).
-- Reduced motion: the stylesheet already disables animations. Keep that rule.
-
-## Reactions (exact, in this order): 🔥 👏 😱 😂  (use EMO from ui-constants.js)
-
-## Auctioneer line (#talk), exact text
-- No bids: "Who opens the bidding?"
-- Leader and more than 4 s left: "<TEAM> leads at ₹x.xx Cr"
-- 4 s or less: "Going once…"   2 s or less: "Going twice…"
-- After the hammer: "Sold to <TEAM>. Next lot in N…" or "No bids. Next lot in N…"
-- Bid button text: "Bid ₹x.xx Cr", "You lead. Hold your nerve.", "Sold", or "Spectating".
+## Animations
+SOLD stamp: `slam` .35s ease-out (scale 1.6 to 1, rotated -6deg). Reactions: `rise` 1.6s. Reduced motion disables both. Ring: dashoffset = 201 * (1 - secondsLeft / lotSeconds).
 
 ## Never do
-- No frameworks (React, Tailwind, etc.). Plain JS and the supplied CSS.
-- No new colors, fonts, sizes, radii, shadows or animations. No emoji anywhere except the four reactions.
-- No innerHTML with user text. Nicknames and chat use textContent.
-- Do not rename ids or classes. Do not change ui-constants.js.
+No frameworks. No new colors, fonts, sizes, radii or animations. No emoji except the four reactions. No innerHTML with user text. Do not rename ids or classes.
+
+## Soft boxes, bottom bar and extra screens (current look)
+- Cards, tiles, rows, chips and the chat panel are soft raised boxes: rounded corners (about 16 to 22px), no outlines, and a soft shadow made of one dark and one faint light shadow. Selected and pressed states look pushed in. Buttons and segmented controls are pill-shaped. Team colors show as a small rounded bar inside the left edge of a box.
+- Bottom bar: a floating rounded box with five items, in this order: Home, Teams, Players, Invite, Rules. Home reads "New game" once the auction has ended. Invite is disabled outside a room. Leaving a live room asks first (the #leave strip).
+- Players screen: name search, role filter (All, Bat, WK, AR, Bowl), Indian/Overseas filter, and during an auction a "Still to come" / "All players" switch. Rows are sorted by rating and never follow the auction order. Names and meta lines use normal capitalization, not all capitals.
+- Teams screen: one card per claimed team with purse, players bought, overseas count, role mix and squad names.
+- Rules screen: six cards (Purse, Your XI, Bidding, The clock, Scoring, Awards).
+- Squad-needs line (#need) sits under the lot card. Exact wording is in the stage model tests: "Need 1 keeper, 2 batters, ... · Purse ... · Overseas n/4", "Fill n more, any role ...", or "Squad complete ...".
+- There is no sound button.

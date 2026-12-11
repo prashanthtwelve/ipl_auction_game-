@@ -30,6 +30,11 @@ export function buildLobbyModel(lobbyState, myClientId) {
     };
   });
 
+  const lots = lobbyState?.lots ?? 0;
+  const poolSize = lobbyState?.poolSize ?? 0;
+  const auctioned = lots > 0 ? (poolSize > 0 ? Math.min(lots, poolSize) : lots) : poolSize;
+  const lotsNote = auctioned === 1 ? "1 player will be auctioned." : auctioned + " players will be auctioned.";
+
   let statusText = "Waiting for the host to start.";
   if (isHost) {
     if (!myTeam) statusText = "Claim a team first, then start.";
@@ -54,6 +59,9 @@ export function buildLobbyModel(lobbyState, myClientId) {
       disabled: claimedCount < 1 || unreadyCount > 0
     },
     count: claimedCount,
+    lotsShow: isHost,
+    lotsSelected: lots,
+    lotsNote,
     statusText,
     onlineText: claimedCount + " of 10 online"
   };

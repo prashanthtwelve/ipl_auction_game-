@@ -19,6 +19,7 @@ export function renderStage(model, els) {
   els.tnum.textContent = model.timerText;
   els.arc.setAttribute("stroke-dashoffset", String(model.ringOffset));
   els.talk.textContent = model.talk;
+  if (els.need) els.need.textContent = model.needText;
   els.bidbtn.textContent = model.button.text;
   els.bidbtn.disabled = model.button.disabled;
 
@@ -56,7 +57,7 @@ export function renderStage(model, els) {
   if (!hasRenderedLot || model.lotKey !== previousLotKey) {
     hasRenderedLot = true;
     previousLotKey = model.lotKey;
-    els.av.innerHTML = av(model.avatarIndex, model.avatarPlayer);
+    els.av.innerHTML = av(model.avatarIndex, model.avatarPlayer, model.avatarColor, model.avatarLotNo);
     els.stats.textContent = "";
     model.stats.forEach(stat => {
       const row = document.createElement("div");

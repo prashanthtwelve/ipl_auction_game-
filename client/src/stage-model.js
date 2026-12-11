@@ -1,4 +1,9 @@
-import { fmt, LAB, ROLE, TM, TEAMS } from "./ui-constants.js";
+import { fmt, LAB, ROLE, ROLE_COLOR, TM, TEAMS } from "./ui-constants.js";
+
+const IDEAL = { WK: 1, BAT: 4, AR: 2, BOWL: 4 };
+const WORDS = { WK: ["keeper", "keepers"], BAT: ["batter", "batters"], AR: ["all-rounder", "all-rounders"], BOWL: ["bowler", "bowlers"] };
+const SQUAD_SIZE = 11;
+const OVERSEAS_MAX = 4;
 
 export function buildStageModel(state, myTeam, roomCode) {
   const lotSeconds = state.lotSeconds ?? 15;
@@ -66,8 +71,25 @@ export function buildStageModel(state, myTeam, roomCode) {
     logEmpty: "No bids yet on this player.",
     lotKey: lot.index,
     avatarIndex: player.id,
-    avatarPlayer: [player.name, player.role, player.nationality]
+    avatarPlayer: [player.name, player.role, player.nationality],
+    avatarColor: player.team2026 && TM[player.team2026] ? TM[player.team2026][2] : ROLE_COLOR[player.role],
+    avatarLotNo: lotNumber,
+    needText: buildNeedText(team)
   };
+}
+
+function buildNeedText(team) {
+  if (!team) return "";
+  const mix = team.mix ?? { WK: 0, BAT: 0, AR: 0, BOWL: 0 };
+  const tail = " · Purse " + fmt(team.purse) + " · Overseas " + (team.overseas ?? 0) + "/" + OVERSEAS_MAX;
+  if (team.count >= SQUAD_SIZE) return "Squad complete" + tail;
+  const parts = [];
+  for (const role of Object.keys(IDEAL)) {
+    const remaining = Math.max(0, IDEAL[role] - (mix[role] ?? 0));
+    if (remaining > 0) parts.push(remaining + " " + WORDS[role][remaining === 1 ? 0 : 1]);
+  }
+  if (parts.length) return "Need " + parts.join(", ") + tail;
+  return "Fill " + (SQUAD_SIZE - team.count) + " more, any role" + tail;
 }
 
 function clamp(value, min, max) {

@@ -1,6 +1,8 @@
 # Auction Night
 
-Minimal Express, Socket.IO, and Vite project foundation. No game behavior is implemented.
+Live multiplayer IPL auction for friends. Express and Socket.IO run the rooms and the auction; the Vite client draws the screens. Up to 10 teams, 130 players with IPL 2026 season stats (`data/players.json`), squads of 11, an ideal XI of 1 keeper, 4 batters, 2 all-rounders and 4 bowlers, and a 100-point score (balance 50, quality 40, budget 10).
+
+Screens: Home, Lobby (teams, ready, 40/80/all lot count), Auction (bidding, chat, reactions, bid log, squad-needs line), Results (scores, awards, result card). A bottom bar adds Home, Teams, Players (browse the pool; during the auction it lists who is still to come, sorted by rating and never in auction order), Invite and Rules.
 
 ## Requirements
 Node.js 20.19+ or 22.12+, and npm.
@@ -14,6 +16,40 @@ To open the development game on a phone, connect the phone and PC to the same Wi
 
 ## Production
 Run `npm run build`, then `npm start`. The server serves the client at http://localhost:3000. Health check: http://localhost:3000/health.
+
+## Deploy on Google Cloud Run
+
+Cloud Run runs the `Dockerfile` in this repo and gives you a public `https://...run.app` address. It supports WebSockets. The game keeps its rooms in memory, so it must run as exactly one instance.
+
+Settings that matter (the steps below set them):
+- **Maximum instances: 1.** Rooms live in one server's memory. More than one instance would split players across different servers.
+- **Minimum instances: 0.** An always-on instance would use up the free monthly allowance.
+- **Request timeout: 3600 seconds (the maximum).** Cloud Run closes a WebSocket connection when this time is reached. The browser reconnects by itself and restores the player's seat, but the maximum keeps that rare.
+- **Allow unauthenticated access,** so friends can open the link without a Google account.
+- **Port 8080.** Cloud Run provides it as `PORT`; the server already reads it.
+
+A Google Cloud billing account (with a card) is required even for the free allowance. Check Google's current Cloud Run pricing page for the monthly free allowance before you start, and create a budget alert so you are warned about any charge.
+
+### With the web console (no installs)
+1. Sign in at [console.cloud.google.com](https://console.cloud.google.com/), create a project (for example `auction-night`), and link a billing account to it.
+2. Open **Billing**, then **Budgets & alerts**, and create a budget of about $1 with email alerts.
+3. Open **Cloud Run** and choose **Create service**.
+4. Choose **Continuously deploy from a repository**, then **Set up with Cloud Build**. Authorize GitHub, pick `prashanthtwelve/ipl_auction_game-` and the `main` branch, set the build type to **Dockerfile** (path `/Dockerfile`), and save.
+5. Name the service `auction-night` and pick a region. `asia-south1` (Mumbai) is closest for players in India.
+6. Set **Authentication** to **Allow public access**.
+7. Under **Container(s)**, set the port to `8080`, CPU to `1` and memory to `512 MiB`, and the request timeout to `3600`.
+8. Under **Revision autoscaling**, set minimum instances to `0` and maximum instances to `1`.
+9. Choose **Create**. When the first build finishes, open the service URL.
+10. Check `https://YOUR-URL/health`, then create a room and share the invite with the Invite button.
+
+Every later `git push` to `main` redeploys automatically, which ends any game in progress. Do not push during a game.
+
+### With the gcloud command line (alternative)
+After installing the Google Cloud CLI, signing in with `gcloud auth login` and choosing your project with `gcloud config set project YOUR_PROJECT_ID`, run this from the repository folder:
+
+```
+gcloud run deploy auction-night --source . --region asia-south1 --allow-unauthenticated --max-instances 1 --min-instances 0 --timeout 3600 --cpu 1 --memory 512Mi --port 8080
+```
 
 ## Deploy on Render
 

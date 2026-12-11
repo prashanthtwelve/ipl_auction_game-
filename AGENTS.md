@@ -28,12 +28,12 @@ Multiplayer IPL auction web game. Node.js server (Express + Socket.IO) is the si
 - data/players.json is the only player source (130 players). Never edit its numbers or invent players. Fields: name, role (BAT|BOWL|AR|WK), nationality (IN|OS), team2026 (may be null), rating, basePriceCr, stats (object, labels differ by role).
 
 ## Style
-- Cinematic night stadium: bg #07090F, gold #E8B84A, cream #F3F0E6, crimson for SOLD. Bebas Neue for display text, Manrope for UI.
+- Pitch-green look with soft raised boxes, IBM Plex Sans Condensed, IBM Plex Sans and IBM Plex Mono. The full spec is in docs/UI_SPEC.md. Never use glows, gradients or text shadows.
 - No external images. Player avatars are inline SVG drawn in code.
 - Render all user text (nicknames, chat) with textContent, never HTML. Validate all inputs on the server.
 - Respect prefers-reduced-motion, safe-area insets, 44px touch targets.
 - Small commits, one per logical change. Add or update tests with every rules change.
 
 ## UI lock (always follow)
-The approved UI is in client/src/style.css, client/src/ui-constants.js, docs/ui-markup.html, docs/ui-reference.js and docs/UI_SPEC.md. Read docs/UI_SPEC.md before touching any screen. Copy the markup, ids, classes and CSS exactly. Never change a font, size, color, spacing, animation or text. If something seems to need a visual change, stop and ask instead of changing it.
+The approved UI is in client/src/style.css, client/src/ui-constants.js, docs/ui-markup.html, docs/ui-addendum-v4.md and docs/UI_SPEC.md. Read docs/UI_SPEC.md before touching any screen. Copy the markup, ids, classes and CSS exactly. Never change a font, size, color, spacing, animation or text. If something seems to need a visual change, stop and ask instead of changing it.
 

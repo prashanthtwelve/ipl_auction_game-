@@ -11,6 +11,7 @@ const MAX_CHAT_PER_WINDOW = 3;
 const CHAT_WINDOW_MS = 5_000;
 const EMPTY_ROOM_TTL_MS = 10 * 60 * 1_000;
 const REACTIONS = new Set(["🔥", "👏", "😱", "😂"]);
+const LOT_CHOICES = [0, 40, 80];
 
 export function attachRoomHandlers(io, {
   codeFactory = createRoomCode,
@@ -47,7 +48,7 @@ export function attachRoomHandlers(io, {
 
       let code;
       do { code = codeFactory(); } while (rooms.has(code));
-      const room = { code, hostId: identity.clientId, phase: "lobby", members: new Map(), teams: new Map(), emptySince: null };
+      const room = { code, hostId: identity.clientId, phase: "lobby", members: new Map(), teams: new Map(), emptySince: null, lots: 0, poolSize: auction.playerCount };
       rooms.set(code, room);
       const member = { ...identity, team: null, ready: false, socketId: socket.id };
       room.members.set(identity.clientId, member);
@@ -79,6 +80,7 @@ export function attachRoomHandlers(io, {
       if (member) {
         if (!isConnected(member, io) && connectedCount(room, io) >= MAX_CONNECTED_PER_ROOM) return reply(fail("Room is full."));
         restoreMember(socket, room, member);
+        sessions.set(clientId, code);
       } else {
         if (connectedCount(room, io) >= MAX_CONNECTED_PER_ROOM) return reply(fail("Room is full."));
         const identity = validateIdentity(payload);
@@ -189,6 +191,20 @@ export function attachRoomHandlers(io, {
       io.to(room.code).emit("room:state", state);
     });
 
+    socket.on("lots", (payload, ack) => {
+      const reply = safeAck(ack);
+      if (!isRecord(payload)) return reply(fail("Choose how many players to auction."));
+      const { room, member, error } = getMember(socket, rooms, socket.data.clientId);
+      if (error) return reply(fail(error));
+      if (member.clientId !== room.hostId) return reply(fail("Only the host can change this."));
+      if (room.phase !== "lobby") return reply(fail("The auction has already started."));
+      if (!LOT_CHOICES.includes(payload.n)) return reply(fail("Choose 40, 80 or all players."));
+      room.lots = payload.n;
+      const state = lobbyState(room);
+      reply({ ok: true, state });
+      io.to(room.code).emit("room:state", state);
+    });
+
     socket.on("auction:start", (payload, ack) => {
       const reply = safeAck(ack);
       if (!isRecord(payload)) return reply(fail("Auction request is invalid."));
@@ -204,6 +220,35 @@ export function attachRoomHandlers(io, {
       if (!result.ok) return reply(result);
       io.to(room.code).emit("room:state", lobbyState(room));
       reply(result);
+    });
+
+    socket.on("room:leave", (_payload, ack) => {
+      const reply = safeAck(ack);
+      const { room, member, error } = getMember(socket, rooms, socket.data.clientId);
+      if (error) return reply(fail(error));
+      const code = room.code;
+      socket.leave(code);
+      delete socket.data.roomCode;
+      delete socket.data.clientId;
+      member.socketId = null;
+      sessions.delete(member.clientId);
+      if (room.phase === "lobby") {
+        if (member.team && room.teams.get(member.team) === member.clientId) room.teams.delete(member.team);
+        room.members.delete(member.clientId);
+        lastReactionAt.delete(member.clientId);
+        chatTimes.delete(member.clientId);
+        if (member.clientId === room.hostId) {
+          const nextHost = [...room.members.values()].find(other => isConnected(other, io));
+          if (!nextHost) {
+            deleteRoom(code);
+            return reply({ ok: true });
+          }
+          room.hostId = nextHost.clientId;
+        }
+      }
+      if (connectedCount(room, io) === 0) room.emptySince = now();
+      reply({ ok: true });
+      if (room.phase === "lobby") io.to(code).emit("room:state", lobbyState(room));
     });
 
     socket.on("disconnect", () => {
@@ -262,7 +307,7 @@ function lobbyState(room) {
     const member = ownerId && room.members.get(ownerId);
     return [code, member ? { clientId: member.clientId, nickname: member.nickname, ready: member.ready === true } : null];
   }));
-  return { code: room.code, hostId: room.hostId, phase: room.phase, teams };
+  return { code: room.code, hostId: room.hostId, phase: room.phase, teams, lots: room.lots ?? 0, poolSize: room.poolSize ?? 0 };
 }
 
 function getMember(socket, rooms, clientId) {

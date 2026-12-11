@@ -47,9 +47,11 @@ export function createAuctionEngine(io, rooms, options = {}) {
       teams.set(code, { owner: owner.nickname, purse: 120, squad: [] });
     }
     const shuffledOrder = shuffle([...playerPool]);
-    const poolSize = Number.isInteger(options.poolSize) && options.poolSize >= 1 && options.poolSize <= shuffledOrder.length
+    const testPoolSize = Number.isInteger(options.poolSize) && options.poolSize >= 1 && options.poolSize <= shuffledOrder.length
       ? options.poolSize
-      : shuffledOrder.length;
+      : null;
+    const chosenLots = Number.isInteger(room.lots) && room.lots >= 1 ? Math.min(room.lots, shuffledOrder.length) : null;
+    const poolSize = testPoolSize ?? chosenLots ?? shuffledOrder.length;
     const order = shuffledOrder.slice(0, poolSize);
     const runtime = {
       order,
@@ -181,10 +183,13 @@ export function createAuctionEngine(io, rooms, options = {}) {
       sold: runtime.sold ? { team: runtime.sold.team, price: runtime.sold.price } : null,
       holdLeft: runtime.holdLeft,
       bidLog: runtime.bidLog.map(entry => ({ team: entry.team, bid: entry.bid })),
+      rem: runtime.order.slice(runtime.index + 1).map(item => item.id).sort((a, b) => a - b),
       teams: Object.fromEntries([...runtime.teams].map(([code, team]) => [code, {
         owner: team.owner,
         purse: team.purse,
         count: team.squad.length,
+        overseas: team.squad.filter(item => item.nationality === "OS").length,
+        mix: Object.fromEntries(ROLE_KEYS.map(role => [role, team.squad.filter(item => item.role === role).length])),
         squadNames: team.squad.map(item => item.name)
       }])),
       sales: runtime.sales.map(sale => ({ playerId: sale.playerId, team: sale.team, price: sale.price })),
@@ -213,7 +218,7 @@ export function createAuctionEngine(io, rooms, options = {}) {
     for (const room of rooms.values()) if (room.auctionRuntime) stopTimer(room.auctionRuntime);
   }
 
-  return { startAuction, sendState, deleteRoom, stopAll };
+  return { startAuction, sendState, deleteRoom, stopAll, playerCount: playerPool.length };
 
   function stopTimer(runtime) {
     if (runtime.timer !== null) {

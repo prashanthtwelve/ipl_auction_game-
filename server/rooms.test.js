@@ -36,6 +36,22 @@ function emit(socket, event, payload) {
   return new Promise(resolve => socket.emit(event, payload, resolve));
 }
 
+function waitForLobby(socket, predicate, timeoutMs = 3000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off("room:state", onState);
+      reject(new Error("Timed out waiting for lobby state"));
+    }, timeoutMs);
+    function onState(state) {
+      if (!predicate(state)) return;
+      clearTimeout(timer);
+      socket.off("room:state", onState);
+      resolve(state);
+    }
+    socket.on("room:state", onState);
+  });
+}
+
 test("creates a room and lets another client join", async t => {
   const f = await fixture(); t.after(() => f.close());
   const host = await f.client();
@@ -315,4 +331,71 @@ test("deletes an empty room after ten minutes using one shared cleanup timer and
   assert.deepEqual(clearedCleanup, []);
   f.roomsApi.stopAuctions();
   assert.deepEqual(clearedCleanup, ["cleanup-timer"]);
+});
+
+test("leaving the lobby releases the team, removes the member and lets the player create a new room", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  const host = await f.client();
+  await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
+  const guest = await f.client();
+  await emit(guest, "room:join", { code: "ABCD", nickname: "Guest", clientId: "guest-id" });
+  await emit(guest, "team:claim", { clientId: "guest-id", team: "MI" });
+  const stateAfter = waitForLobby(host, state => state.teams.MI === null);
+  const left = await emit(guest, "room:leave", {});
+  assert.equal(left.ok, true);
+  const state = await stateAfter;
+  assert.equal(state.teams.MI, null);
+  assert.equal(f.roomsApi.rooms.get("ABCD").members.has("guest-id"), false);
+  const again = await emit(guest, "room:resume", { clientId: "guest-id" });
+  assert.equal(again.ok, false);
+});
+
+test("when the host leaves the lobby the host role moves to a connected player", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  const host = await f.client();
+  await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
+  const guest = await f.client();
+  await emit(guest, "room:join", { code: "ABCD", nickname: "Guest", clientId: "guest-id" });
+  const stateAfter = waitForLobby(guest, state => state.hostId === "guest-id");
+  await emit(host, "room:leave", {});
+  const state = await stateAfter;
+  assert.equal(state.hostId, "guest-id");
+});
+
+test("when the only player leaves the lobby the room is deleted", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  const host = await f.client();
+  await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
+  const left = await emit(host, "room:leave", {});
+  assert.equal(left.ok, true);
+  assert.equal(f.roomsApi.rooms.has("ABCD"), false);
+});
+
+test("leaving during the auction keeps the seat and rejoining with the same code restores it", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  const host = await f.client();
+  await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
+  await emit(host, "team:claim", { clientId: "host-id", team: "CSK" });
+  const guest = await f.client();
+  await emit(guest, "room:join", { code: "ABCD", nickname: "Guest", clientId: "guest-id" });
+  await emit(guest, "team:claim", { clientId: "guest-id", team: "MI" });
+  await emit(guest, "ready", { ready: true });
+  await emit(host, "ready", { ready: true });
+  const started = await emit(host, "auction:start", { clientId: "host-id" });
+  assert.equal(started.ok, true);
+  assert.equal((await emit(guest, "room:leave", {})).ok, true);
+  assert.equal(f.roomsApi.rooms.get("ABCD").members.has("guest-id"), true);
+  assert.equal((await emit(guest, "room:resume", { clientId: "guest-id" })).ok, false);
+  const back = await emit(guest, "room:join", { code: "ABCD", nickname: "Guest", clientId: "guest-id" });
+  assert.equal(back.ok, true);
+  assert.equal(back.state.teams.MI.clientId, "guest-id");
+  const resumed = await emit(await f.client(), "room:resume", { clientId: "guest-id" });
+  assert.equal(resumed.ok, true);
+});
+
+test("room:leave from a client that is not in a room is rejected", async t => {
+  const f = await fixture(); t.after(() => f.close());
+  const lone = await f.client();
+  const result = await emit(lone, "room:leave", {});
+  assert.equal(result.ok, false);
 });

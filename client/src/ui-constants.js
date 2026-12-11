@@ -7,15 +7,18 @@ export var ROLE={BAT:"Batsman",BOWL:"Bowler",AR:"All-rounder",WK:"Wicketkeeper"}
 
 export function fmt(n){return '₹'+n.toFixed(2)+' Cr'}
 
-export function av(i,p){
-  var sk=["#E0AC82","#C68B5E","#A56B43","#8A5636"][i%4],hair=["#1B1B1B","#2B1A10","#3A2414"][i%3];
-  var jc={WK:"#E8B84A",BAT:"#2D6FD6",BOWL:"#D6343B",AR:"#1FA67A"}[p[1]],r=p[1];
-  var beard=i%2?'<path d="M58 88 Q80 124 102 88 Q102 108 80 112 Q58 108 58 88Z" fill="'+hair+'"/>':'';
-  var top=i%3===0?'<path d="M54 74 Q54 44 80 44 Q106 44 106 74Z" fill="'+jc+'"/><rect x="48" y="72" width="64" height="6" rx="3" fill="rgba(0,0,0,.35)"/>':'<path d="M56 76 Q58 46 80 46 Q102 46 104 76 Q96 60 80 60 Q64 60 56 76Z" fill="'+hair+'"/>';
-  var glove=r==="WK"?'<ellipse cx="26" cy="150" rx="14" ry="17" fill="#fff" stroke="#B4B2A9"/><ellipse cx="134" cy="150" rx="14" ry="17" fill="#fff" stroke="#B4B2A9"/>':'';
-  var bat=(r==="BAT"||r==="AR")?'<g transform="rotate(22 34 150)"><rect x="28" y="112" width="13" height="48" rx="5" fill="#D9B27C"/><rect x="32" y="158" width="5" height="16" fill="#6B4A2B"/></g>':'';
-  var ball=(r==="BOWL"||r==="AR")?'<circle cx="128" cy="152" r="12" fill="#C8202B"/><path d="M119 147 Q128 152 137 147" stroke="#fff" fill="none" stroke-width="1.6"/>':'';
-  return '<svg viewBox="0 0 160 180" role="img" aria-label="Player avatar"><rect width="160" height="180" rx="16" fill="#1A2238"/><rect x="72" y="98" width="16" height="22" fill="'+sk+'"/><path d="M14 180 Q18 126 80 118 Q142 126 146 180Z" fill="'+jc+'"/><path d="M64 122 L80 142 L96 122Z" fill="#1A2238"/><ellipse cx="80" cy="82" rx="25" ry="29" fill="'+sk+'"/>'+beard+top+'<circle cx="71" cy="84" r="2.5" fill="#1B1B1B"/><circle cx="89" cy="84" r="2.5" fill="#1B1B1B"/><path d="M72 97 Q80 103 88 97" stroke="#1B1B1B" fill="none" stroke-width="2" stroke-linecap="round"/>'+glove+bat+ball+'</svg>';
+export var ROLE_COLOR={WK:'#A8692A',BAT:'#3A5FB0',BOWL:'#2B8068',AR:'#6F52A8'};
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function textOn(hex){var n=parseInt(String(hex).slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255>0.6?'#0A140F':'#F1EEE0'}
+// Jersey plate. p = [name, role, nationality]. teamColor = hex string or falsy (then the role color is used).
+// lotNo = the lot number shown on the shirt (not a real shirt number). i is unused but kept for compatibility.
+export function av(i,p,teamColor,lotNo){
+  var col=teamColor||ROLE_COLOR[p[1]]||'#555555',tc=textOn(col);
+  var parts=String(p[0]||'').split(/\s+/).filter(Boolean);
+  var sur=(parts.length?parts[parts.length-1]:'').toUpperCase();
+  var no=lotNo==null?'\u2013':String(lotNo).padStart(2,'0');
+  var fs=sur.length>11?17:20;
+  return '<svg viewBox="0 0 160 190" role="img" aria-label="Player jersey"><path d="M50 8 L30 16 L6 50 L28 64 L40 54 L40 148 L120 148 L120 54 L132 64 L154 50 L130 16 L110 8 Q80 34 50 8Z" fill="'+esc(col)+'"/><path d="M50 8 Q80 34 110 8" fill="none" stroke="'+tc+'" stroke-opacity=".5" stroke-width="3"/><text x="80" y="118" text-anchor="middle" font-family="IBM Plex Sans Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="74" fill="'+tc+'">'+esc(no)+'</text><text x="80" y="176" text-anchor="middle" font-family="IBM Plex Sans Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="'+fs+'" letter-spacing="2" fill="#F1EEE0">'+esc(sur)+'</text></svg>';
 }
 
 export var EMO=["\ud83d\udd25","\ud83d\udc4f","\ud83d\ude31","\ud83d\ude02"];

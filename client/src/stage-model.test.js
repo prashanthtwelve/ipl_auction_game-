@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildStageModel } from "./stage-model.js";
-import { fmt, LAB, TEAMS } from "./ui-constants.js";
+import { fmt, LAB, ROLE_COLOR, TEAMS } from "./ui-constants.js";
 
 function makeState({ role = "BAT", nationality = "IN", team2026 = "RR", leadTeam = null, secondsLeft = 15, lotSeconds = 15, sold = null, myTeams = {} } = {}) {
   const stats = Object.fromEntries(LAB[role].map((label, index) => [label, "value " + index]));
@@ -133,4 +133,45 @@ test("builds newest-first bid log lines and the empty-log message", () => {
   const emptyModel = buildStageModel(makeState(), null, "ROOM");
   assert.deepEqual(emptyModel.logLines, []);
   assert.equal(emptyModel.logEmpty, "No bids yet on this player.");
+});
+
+function teamWith(overrides) {
+  return { owner: "Host", purse: 96.5, count: 3, overseas: 1, mix: { WK: 0, BAT: 2, AR: 0, BOWL: 1 }, squadNames: [], ...overrides };
+}
+
+test("jersey fields: team color when the player has a team, role color otherwise, lot number is index + 1", () => {
+  const withTeam = buildStageModel(makeState({ team2026: "RR" }), "CSK", "ABCD");
+  assert.equal(withTeam.avatarColor, TEAMS.find(([code]) => code === "RR")[2]);
+  assert.equal(withTeam.avatarLotNo, 1);
+  const noTeam = buildStageModel(makeState({ team2026: null, role: "BOWL" }), "CSK", "ABCD");
+  assert.equal(noTeam.avatarColor, ROLE_COLOR.BOWL);
+  const unknownTeam = buildStageModel(makeState({ team2026: "XYZ", role: "WK" }), "CSK", "ABCD");
+  assert.equal(unknownTeam.avatarColor, ROLE_COLOR.WK);
+  for (const index of [0, 6, 39]) {
+    const state = makeState();
+    state.lot.index = index;
+    assert.equal(buildStageModel(state, "CSK", "ABCD").avatarLotNo, index + 1);
+  }
+});
+
+test("needText is empty for a spectator", () => {
+  assert.equal(buildStageModel(makeState(), null, "ABCD").needText, "");
+});
+
+test("needText lists missing roles with singular and plural words", () => {
+  const state = makeState({ myTeams: { CSK: teamWith({}) } });
+  state.teams.CSK = teamWith({ mix: { WK: 0, BAT: 2, AR: 0, BOWL: 1 }, count: 3 });
+  assert.equal(buildStageModel(state, "CSK", "ABCD").needText,
+    "Need 1 keeper, 2 batters, 2 all-rounders, 3 bowlers · Purse ₹96.50 Cr · Overseas 1/4");
+  state.teams.CSK = teamWith({ mix: { WK: 1, BAT: 4, AR: 1, BOWL: 3 }, count: 9, overseas: 0 });
+  assert.equal(buildStageModel(state, "CSK", "ABCD").needText,
+    "Need 1 all-rounder, 1 bowler · Purse ₹96.50 Cr · Overseas 0/4");
+});
+
+test("needText when every ideal role is filled but the squad is not full, and when it is complete", () => {
+  const state = makeState();
+  state.teams.CSK = teamWith({ mix: { WK: 2, BAT: 5, AR: 2, BOWL: 4 }, count: 10, overseas: 4 });
+  assert.equal(buildStageModel(state, "CSK", "ABCD").needText, "Fill 1 more, any role · Purse ₹96.50 Cr · Overseas 4/4");
+  state.teams.CSK = teamWith({ mix: { WK: 1, BAT: 4, AR: 2, BOWL: 4 }, count: 11, overseas: 2, purse: 3.25 });
+  assert.equal(buildStageModel(state, "CSK", "ABCD").needText, "Squad complete · Purse ₹3.25 Cr · Overseas 2/4");
 });

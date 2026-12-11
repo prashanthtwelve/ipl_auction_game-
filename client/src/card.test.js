@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawResultCard } from "./card.js";
+import { CARD_FONT_LOADS, drawResultCard } from "./card.js";
 
 test("draws the result card at the reference height for 1, 3, and 10 rows", () => {
+  let gradientCalls = 0;
   const context = {
     fillRect() {},
     fillText() {},
-    createRadialGradient() { return { addColorStop() {} }; }
+    createRadialGradient() { gradientCalls += 1; return { addColorStop() {} }; }
   };
   const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
   globalThis.document = {
@@ -26,8 +27,31 @@ test("draws the result card at the reference height for 1, 3, and 10 rows", () =
       assert.equal(card.width, 1080);
       assert.equal(card.height, 300 + count * 130 + 60);
     }
+    assert.equal(gradientCalls, 0, "the card background must be a flat fill");
   } finally {
     if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
     else delete globalThis.document;
   }
+});
+
+test("the card draws with the pitch-green colors and Plex fonts", () => {
+  const fills = [];
+  const fonts = [];
+  const context = {
+    set fillStyle(value) { fills.push(value); },
+    set font(value) { fonts.push(value); },
+    fillRect() {},
+    fillText() {}
+  };
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
+  try {
+    drawResultCard({ room: "ABCD", rows: [{ color: "#fff", rank: 1, team: "CSK", owner: "Owner", total: 80 }] });
+  } finally {
+    if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
+    else delete globalThis.document;
+  }
+  assert.ok(fills.includes("#0A140F") && fills.includes("#1B3326"));
+  assert.ok(fonts.every(font => font.includes("IBM Plex")));
+  for (const font of fonts) assert.ok(CARD_FONT_LOADS.includes(font), font);
 });

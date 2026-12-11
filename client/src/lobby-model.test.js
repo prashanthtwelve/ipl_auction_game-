@@ -65,3 +65,16 @@ test("disables start only until there is a claimed team and all teams are ready"
   const spectatorAllReady = buildLobbyModel(makeState({ teams: { CSK: owner("host", "Host", true) } }), "guest");
   assert.deepEqual(spectatorAllReady.go, { show: false, disabled: false });
 });
+
+test("lot count: selector shows for the host only and the note follows the choice and pool size", () => {
+  const hostModel = buildLobbyModel({ hostId: "host", teams: {}, lots: 0, poolSize: 130 }, "host");
+  assert.equal(hostModel.lotsShow, true);
+  assert.equal(hostModel.lotsSelected, 0);
+  assert.equal(hostModel.lotsNote, "130 players will be auctioned.");
+  const guestModel = buildLobbyModel({ hostId: "host", teams: {}, lots: 40, poolSize: 130 }, "guest");
+  assert.equal(guestModel.lotsShow, false);
+  assert.equal(guestModel.lotsSelected, 40);
+  assert.equal(guestModel.lotsNote, "40 players will be auctioned.");
+  assert.equal(buildLobbyModel({ hostId: "host", teams: {}, lots: 80, poolSize: 50 }, "host").lotsNote, "50 players will be auctioned.");
+  assert.equal(buildLobbyModel({ hostId: "host", teams: {}, lots: 0, poolSize: 1 }, "host").lotsNote, "1 player will be auctioned.");
+});
