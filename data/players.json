@@ -1818,5 +1818,243 @@
       "Wickets": "1",
       "Economy": "11.63"
     }
+  },
+  {
+    "name": "Abdul Samad",
+    "role": "BAT",
+    "nationality": "IN",
+    "team2026": null,
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Innings": "7",
+      "Runs": "116",
+      "Strike rate": "131.82",
+      "Sixes": "5"
+    }
+  },
+  {
+    "name": "Rovman Powell",
+    "role": "BAT",
+    "nationality": "OS",
+    "team2026": null,
+    "rating": 63,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Innings": "7",
+      "Runs": "190",
+      "Strike rate": "134.75",
+      "Sixes": "10"
+    }
+  },
+  {
+    "name": "Rahul Tewatia",
+    "role": "BAT",
+    "nationality": "IN",
+    "team2026": null,
+    "rating": 64,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Innings": "15",
+      "Runs": "190",
+      "Strike rate": "143.94",
+      "Sixes": "8"
+    }
+  },
+  {
+    "name": "Venkatesh Iyer",
+    "role": "BAT",
+    "nationality": "IN",
+    "team2026": null,
+    "rating": 68,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Innings": "6",
+      "Runs": "209",
+      "Strike rate": "186.61",
+      "Sixes": "13"
+    }
+  },
+  {
+    "name": "Glenn Phillips",
+    "role": "BAT",
+    "nationality": "OS",
+    "team2026": null,
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Innings": "5",
+      "Runs": "67",
+      "Strike rate": "124.07",
+      "Sixes": "2"
+    }
+  },
+  {
+    "name": "Jacob Bethell",
+    "role": "BAT",
+    "nationality": "OS",
+    "team2026": null,
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Innings": "7",
+      "Runs": "96",
+      "Strike rate": "124.68",
+      "Sixes": "3"
+    }
+  },
+  {
+    "name": "Arshad Khan",
+    "role": "BOWL",
+    "nationality": "IN",
+    "team2026": "GT",
+    "rating": 63,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "7",
+      "Wickets": "6",
+      "Economy": "9.92",
+      "Average": "28.67"
+    }
+  },
+  {
+    "name": "Ashok Sharma",
+    "role": "BOWL",
+    "nationality": "IN",
+    "team2026": "GT",
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "6",
+      "Wickets": "6",
+      "Economy": "10.86",
+      "Average": "38.00"
+    }
+  },
+  {
+    "name": "Manimaran Siddharth",
+    "role": "BOWL",
+    "nationality": "IN",
+    "team2026": "LSG",
+    "rating": 64,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "4",
+      "Wickets": "6",
+      "Economy": "9.67",
+      "Average": "24.17"
+    }
+  },
+  {
+    "name": "Gurjapneet Singh",
+    "role": "BOWL",
+    "nationality": "IN",
+    "team2026": "CSK",
+    "rating": 64,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "8",
+      "Wickets": "4",
+      "Economy": "9.26",
+      "Average": "58.25"
+    }
+  },
+  {
+    "name": "Tushar Deshpande",
+    "role": "BOWL",
+    "nationality": "IN",
+    "team2026": "RR",
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "7",
+      "Wickets": "4",
+      "Economy": "11.96",
+      "Average": "68.75"
+    }
+  },
+  {
+    "name": "Blessing Muzarabani",
+    "role": "BOWL",
+    "nationality": "OS",
+    "team2026": "KKR",
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "2",
+      "Wickets": "4",
+      "Economy": "10.71",
+      "Average": "18.75"
+    }
+  },
+  {
+    "name": "Matt Henry",
+    "role": "BOWL",
+    "nationality": "OS",
+    "team2026": "CSK",
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "3",
+      "Wickets": "2",
+      "Economy": "13.00",
+      "Average": "65.00"
+    }
+  },
+  {
+    "name": "Spencer Johnson",
+    "role": "BOWL",
+    "nationality": "OS",
+    "team2026": "CSK",
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "3",
+      "Wickets": "2",
+      "Economy": "10.18",
+      "Average": "56.00"
+    }
+  },
+  {
+    "name": "Kyle Jamieson",
+    "role": "BOWL",
+    "nationality": "OS",
+    "team2026": "DC",
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "2",
+      "Wickets": "2",
+      "Economy": "12.86",
+      "Average": "45.00"
+    }
+  },
+  {
+    "name": "Harpreet Brar",
+    "role": "BOWL",
+    "nationality": "IN",
+    "team2026": "PBKS",
+    "rating": 67,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "2",
+      "Wickets": "2",
+      "Economy": "7.50",
+      "Average": "30.00"
+    }
+  },
+  {
+    "name": "Sai Kishore",
+    "role": "BOWL",
+    "nationality": "IN",
+    "team2026": "GT",
+    "rating": 60,
+    "basePriceCr": 0.75,
+    "stats": {
+      "Matches": "2",
+      "Wickets": "1",
+      "Economy": "11.50",
+      "Average": "46.00"
+    }
   }
 ]

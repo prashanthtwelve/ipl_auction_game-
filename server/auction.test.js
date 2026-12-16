@@ -1,3 +1,4 @@
+import { players as sourcePlayers } from "./rules/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -103,7 +104,7 @@ test("an invalid TEST_POOL is ignored and leaves the full pool intact", async t 
 });
 
 test("FAST uses the shortened lot, bid, and hold timers", async t => {
-  const settings = readTestSettings({ FAST: "1" }, 130);
+  const settings = readTestSettings({ FAST: "1" }, sourcePlayers.length);
   const f = await fixture({ players: [player("Fast lot")], timers: { ...settings.timers, TICK_MS: 10 } });
   t.after(() => f.close());
   const { host, started } = await createAndStart(f, { guest: false });

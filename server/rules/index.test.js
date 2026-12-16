@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { players, incrementFor, nextBid, validateBid, scoreSquad, rankTeams, computeAwards } from "./index.js";
@@ -6,9 +7,10 @@ const p = (role = "BAT", nationality = "IN", rating = 75) => ({ name: "Test", ro
 const team = (squad = [], purseLeft = 120, id = "A") => ({ id, squad, purseLeft });
 
 test("players preserve source data and expose file-index ids", () => {
-  assert.equal(players.length, 130);
+  const source = JSON.parse(readFileSync(new URL("../../data/players.json", import.meta.url), "utf8"));
+  assert.deepEqual(players, source.map((player, id) => ({ ...player, id })));
   assert.equal(players[0].id, 0);
-  assert.equal(players[129].id, 129);
+  assert.equal(players.at(-1).id, players.length - 1);
   assert.equal(typeof players[0].name, "string");
 });
 

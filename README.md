@@ -1,6 +1,6 @@
 # Auction Night
 
-Live multiplayer IPL auction for friends. Express and Socket.IO run the rooms and the auction; the Vite client draws the screens. Up to 10 teams, 130 players with IPL 2026 season stats (`data/players.json`), squads of 11, an ideal XI of 1 keeper, 4 batters, 2 all-rounders and 4 bowlers, and a 100-point score (balance 50, quality 40, budget 10).
+Live multiplayer IPL auction for friends. Express and Socket.IO run the rooms and the auction; the Vite client draws the screens. Up to 10 teams, 147 players with IPL 2026 season stats (`data/players.json`), squads of 11, an ideal XI of 1 keeper, 4 batters, 2 all-rounders and 4 bowlers, and a 100-point score (balance 50, quality 40, budget 10).
 
 Screens: Home, Lobby (teams, ready, 40/80/all lot count), Auction (bidding, chat, reactions, bid log, squad-needs line), Results (scores, awards, result card). A bottom bar adds Home, Teams, Players (browse the pool; during the auction it lists who is still to come, sorted by rating and never in auction order), Invite and Rules.
 

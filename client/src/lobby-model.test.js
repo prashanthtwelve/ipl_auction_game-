@@ -1,3 +1,4 @@
+import { players as sourcePlayers } from "../../server/rules/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildLobbyModel } from "./lobby-model.js";
@@ -67,11 +68,11 @@ test("disables start only until there is a claimed team and all teams are ready"
 });
 
 test("lot count: selector shows for the host only and the note follows the choice and pool size", () => {
-  const hostModel = buildLobbyModel({ hostId: "host", teams: {}, lots: 0, poolSize: 130 }, "host");
+  const hostModel = buildLobbyModel({ hostId: "host", teams: {}, lots: 0, poolSize: sourcePlayers.length }, "host");
   assert.equal(hostModel.lotsShow, true);
   assert.equal(hostModel.lotsSelected, 0);
-  assert.equal(hostModel.lotsNote, "130 players will be auctioned.");
-  const guestModel = buildLobbyModel({ hostId: "host", teams: {}, lots: 40, poolSize: 130 }, "guest");
+  assert.equal(hostModel.lotsNote, `${sourcePlayers.length} players will be auctioned.`);
+  const guestModel = buildLobbyModel({ hostId: "host", teams: {}, lots: 40, poolSize: sourcePlayers.length }, "guest");
   assert.equal(guestModel.lotsShow, false);
   assert.equal(guestModel.lotsSelected, 40);
   assert.equal(guestModel.lotsNote, "40 players will be auctioned.");

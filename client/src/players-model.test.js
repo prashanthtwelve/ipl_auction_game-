@@ -13,8 +13,9 @@ const small = [
 ];
 const auction = (rem, current, sales = []) => ({ phase: "auction", lot: { player: { id: current } }, rem, sales });
 
-test("the real data file has 130 players, each with the fields the browser needs", () => {
-  assert.equal(PLAYERS.length, 130);
+test("the real data file has unique players, each with the fields the browser needs", () => {
+  assert.ok(PLAYERS.length > 0);
+  assert.equal(new Set(PLAYERS.map(player => player.name)).size, PLAYERS.length);
   for (const player of PLAYERS) {
     assert.ok(player.name && player.role && player.nationality && Number.isInteger(player.rating) && player.stats, player.name);
   }

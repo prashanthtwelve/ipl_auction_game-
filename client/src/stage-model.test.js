@@ -1,3 +1,4 @@
+import { players as sourcePlayers } from "../../server/rules/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildStageModel } from "./stage-model.js";
@@ -13,7 +14,7 @@ function makeState({ role = "BAT", nationality = "IN", team2026 = "RR", leadTeam
   };
   return {
     phase: "auction",
-    lot: { index: 0, total: 130, player },
+    lot: { index: 0, total: sourcePlayers.length, player },
     bid: 5,
     nextBid: 5.5,
     leadTeam,
@@ -37,7 +38,7 @@ test("builds player labels, stat rows, lot line, bid, and avatar values", () => 
   assert.equal(model.ratingTag, "Rating 88");
   assert.equal(model.name, "Sample Player");
   assert.deepEqual(model.stats, LAB.BAT.map((label, index) => ({ label, value: "value " + index })));
-  assert.equal(model.baseLine, "Base ₹2.50 Cr · lot 1 of 130");
+  assert.equal(model.baseLine, `Base ₹2.50 Cr · lot 1 of ${sourcePlayers.length}`);
   assert.equal(model.bidText, fmt(5));
   assert.equal(model.lotKey, 0);
   assert.equal(model.avatarIndex, 17);
