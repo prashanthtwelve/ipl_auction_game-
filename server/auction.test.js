@@ -21,7 +21,7 @@ async function fixture({ players = [player("P0")], timers = { LOT_SECONDS: 1, BI
   return {
     roomsApi,
     async client() {
-      const socket = createClient(url, { forceNew: true, reconnection: false });
+      const socket = createClient(url, { forceNew: true, reconnection: false, auth: { deviceSecret: "test-browser-proof-with-at-least-32-characters" } });
       clients.push(socket);
       await new Promise((resolve, reject) => {
         socket.once("connect", resolve);
@@ -74,7 +74,7 @@ async function createAndStart(f, { guest = true } = {}) {
 }
 
 function assertStateShape(state) {
-  assert.deepEqual(Object.keys(state), ["phase", "lot", "bid", "nextBid", "leadTeam", "secondsLeft", "lotSeconds", "sold", "holdLeft", "bidLog", "rem", "teams", "sales", "results"]);
+  assert.deepEqual(Object.keys(state), ["phase", "paused", "pauseUsed", "lot", "bid", "nextBid", "leadTeam", "secondsLeft", "lotSeconds", "sold", "holdLeft", "bidLog", "rem", "teams", "sales", "results"]);
   assert.deepEqual(Object.keys(state.lot), ["index", "total", "player"]);
   assert.deepEqual(Object.keys(state.lot.player), ["id", "name", "role", "nationality", "team2026", "rating", "basePriceCr", "stats"]);
   for (const team of Object.values(state.teams)) assert.deepEqual(Object.keys(team), ["owner", "purse", "count", "overseas", "mix", "squadNames"]);
@@ -499,4 +499,45 @@ test("team state reports overseas count and role mix after a sale", async t => {
   assert.equal(state.teams.CSK.overseas, 1);
   assert.deepEqual(state.teams.CSK.mix, { WK: 1, BAT: 0, AR: 0, BOWL: 0 });
   assert.equal(state.sales.length, 1);
+});
+
+
+test("pause freezes clock and bids, only its owner resumes, and each team pauses once", async t => {
+  const f = await fixture({ timers: { LOT_SECONDS: 100, BID_SECONDS: 100, HOLD_SECONDS: 1, TICK_MS: 20 } });
+  t.after(() => f.close());
+  const { host, other } = await createAndStart(f);
+  assert.equal((await emit(host, "auction:pause", {})).ok, true);
+  const runtime = f.roomsApi.rooms.get("ABCD").auctionRuntime;
+  const frozen = runtime.secondsLeft;
+  const denied = new Promise(resolve => other.once("bid:denied", resolve));
+  other.emit("bid");
+  assert.equal((await denied).reason, "The clock is paused.");
+  assert.equal((await emit(other, "auction:pause", {})).ok, false);
+  await wait(45);
+  assert.equal(runtime.secondsLeft, frozen);
+  assert.equal((await emit(host, "auction:pause", {})).ok, true);
+  assert.equal(runtime.paused, null);
+  assert.equal((await emit(host, "auction:pause", {})).ok, false);
+  assert.equal((await emit(other, "auction:pause", {})).ok, true);
+  await waitForState(host, state => state.paused === null);
+  assert.equal((await emit(other, "auction:pause", {})).ok, false);
+});
+
+test("only host removes during auction; removing leader resets lot and excludes team", async t => {
+  const f = await fixture({ timers: { LOT_SECONDS: 100, BID_SECONDS: 100, HOLD_SECONDS: 1, TICK_MS: 20 } });
+  t.after(() => f.close());
+  const { host, other } = await createAndStart(f);
+  assert.equal((await emit(other, "room:remove", { clientId: "host-id" })).ok, false);
+  const bid = waitForState(host, state => state.leadTeam === "MI");
+  other.emit("bid"); await bid;
+  const notice = new Promise(resolve => other.once("room:ended", resolve));
+  assert.equal((await emit(host, "room:remove", { clientId: "guest-id" })).ok, true);
+  assert.equal((await notice).reason, "The host removed you from the game.");
+  const room = f.roomsApi.rooms.get("ABCD");
+  assert.equal(room.teams.has("MI"), false);
+  assert.equal(room.auctionRuntime.teams.has("MI"), false);
+  assert.equal(room.auctionRuntime.leadTeam, null);
+  assert.equal(room.auctionRuntime.bid, 1);
+  assert.ok(room.auctionRuntime.secondsLeft >= 99);
+  assert.equal((await emit(other, "room:resume", { clientId: "guest-id" })).ok, false);
 });

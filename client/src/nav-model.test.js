@@ -16,8 +16,8 @@ test("home does nothing outside a room, asks first in a live room and leaves str
 });
 
 test("leave messages match what the server really does", () => {
-  assert.match(leaveMessage(true, "lobby"), /someone else becomes the host/i);
+  assert.match(leaveMessage(true, "lobby"), /ends the game for everyone/i);
   assert.match(leaveMessage(false, "lobby"), /team will be released/i);
-  assert.match(leaveMessage(false, "auction"), /reserved.*rejoin with the same code/i);
-  assert.match(leaveMessage(true, "auction"), /reserved.*rejoin with the same code/i);
+  assert.match(leaveMessage(false, "auction"), /team will be released/i);
+  assert.match(leaveMessage(true, "auction"), /ends the game for everyone/i);
 });

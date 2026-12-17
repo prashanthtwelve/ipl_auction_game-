@@ -14,7 +14,7 @@ test("/health reports the room and connected-client counts", async t => {
   const roomsApi = attachRoomHandlers(io, { codeFactory: () => "ABCD" });
   registerHealthRoute(app, io, roomsApi);
   await new Promise(resolve => httpServer.listen(0, "127.0.0.1", resolve));
-  const client = createClient(`http://127.0.0.1:${httpServer.address().port}`, { forceNew: true, reconnection: false });
+  const client = createClient(`http://127.0.0.1:${httpServer.address().port}`, { forceNew: true, reconnection: false, auth: { deviceSecret: "test-browser-proof-with-at-least-32-characters" } });
   t.after(async () => {
     roomsApi.stopAuctions();
     client.disconnect();

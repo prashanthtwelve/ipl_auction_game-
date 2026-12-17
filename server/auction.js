@@ -34,6 +34,23 @@ export function createAuctionEngine(io, rooms, options = {}) {
       if (args.length > 0) return deny(socket, "Invalid bid.");
       bidFromSocket(socket);
     });
+    socket.on("auction:pause", (_payload, ack) => {
+      const reply = typeof ack === "function" ? ack : () => {};
+      const room = rooms.get(socket.data.roomCode);
+      const member = room?.members.get(socket.data.clientId);
+      const runtime = room?.auctionRuntime;
+      if (!member || member.socketId !== socket.id || !member.team || !runtime?.teams.has(member.team) || room.phase !== "auction" || runtime.sold) return reply({ ok: false, reason: "Pause is only available while a player is on the block." });
+      if (runtime.paused) {
+        if (runtime.paused.clientId !== member.clientId) return reply({ ok: false, reason: "Only the player who paused can resume." });
+        runtime.paused = null;
+      } else {
+        if (runtime.pauseUsed.has(member.team)) return reply({ ok: false, reason: "Your team has already used its pause." });
+        runtime.pauseUsed.add(member.team);
+        runtime.paused = { clientId: member.clientId, team: member.team, secondsLeft: 10 };
+      }
+      broadcast(room, runtime);
+      reply({ ok: true });
+    });
   });
 
   function startAuction(room) {
@@ -54,6 +71,8 @@ export function createAuctionEngine(io, rooms, options = {}) {
     const poolSize = testPoolSize ?? chosenLots ?? shuffledOrder.length;
     const order = shuffledOrder.slice(0, poolSize);
     const runtime = {
+      paused: null,
+      pauseUsed: new Set(),
       order,
       index: 0,
       bid: 0,
@@ -82,6 +101,8 @@ export function createAuctionEngine(io, rooms, options = {}) {
     const member = room?.members.get(clientId);
     const runtime = room?.auctionRuntime;
     if (!room || !member || member.socketId !== socket.id) return deny(socket, "Join the active room again before bidding.");
+    if (runtime?.paused) return deny(socket, "The clock is paused.");
+    if (runtime?.sold) return deny(socket, "Wait for the next player.");
     const sentAt = now();
     const recentBids = (bidTimes.get(member.clientId) ?? []).filter(time => sentAt - time < 1_000);
     if (recentBids.length >= 5) {
@@ -126,7 +147,10 @@ export function createAuctionEngine(io, rooms, options = {}) {
   }
 
   function tick(room, runtime) {
-    if (runtime.sold) {
+    if (runtime.paused) {
+      runtime.paused.secondsLeft--;
+      if (runtime.paused.secondsLeft <= 0) runtime.paused = null;
+    } else if (runtime.sold) {
       runtime.holdLeft = Math.max(0, runtime.holdLeft - 1);
       if (runtime.holdLeft === 0) advance(room, runtime);
     } else {
@@ -170,6 +194,8 @@ export function createAuctionEngine(io, rooms, options = {}) {
     const player = runtime.order[runtime.index];
     return {
       phase: room.phase,
+      paused: runtime.paused ? { ...runtime.paused } : null,
+      pauseUsed: [...runtime.pauseUsed],
       lot: {
         index: runtime.index,
         total: runtime.order.length,
@@ -207,6 +233,8 @@ export function createAuctionEngine(io, rooms, options = {}) {
     if (room?.auctionRuntime) socket.emit("auction:state", snapshot(room));
   }
 
+  function forgetClient(clientId) { bidTimes.delete(clientId); }
+
   function deleteRoom(code) {
     const room = rooms.get(code);
     if (!room) return false;
@@ -218,7 +246,18 @@ export function createAuctionEngine(io, rooms, options = {}) {
     for (const room of rooms.values()) if (room.auctionRuntime) stopTimer(room.auctionRuntime);
   }
 
-  return { startAuction, sendState, deleteRoom, stopAll, playerCount: playerPool.length };
+  function removeTeam(room, code) {
+    const runtime = room.auctionRuntime;
+    if (!runtime || !code) return;
+    runtime.teams.delete(code);
+    runtime.sales = runtime.sales.filter(sale => sale.team !== code);
+    if (runtime.paused?.team === code) runtime.paused = null;
+    if (runtime.leadTeam === code && !runtime.sold) { runtime.paused=null; openLot(runtime, durations.LOT_SECONDS); }
+    if (room.phase === "auction" && (runtime.teams.size === 0 || allClaimedTeamsFull(room, runtime))) finish(room, runtime);
+    broadcast(room, runtime);
+  }
+
+  return { forgetClient, removeTeam, startAuction, sendState, deleteRoom, stopAll, playerCount: playerPool.length };
 
   function stopTimer(runtime) {
     if (runtime.timer !== null) {

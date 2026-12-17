@@ -1,3 +1,4 @@
+import { COLORS } from "./theme.js";
 import { players as sourcePlayers } from "../../server/rules/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -94,9 +95,9 @@ test("builds timer, stamp, and each bid button state", () => {
 
 test("sets badges for MI, CSK, and no leader", () => {
   const mi = buildStageModel(makeState({ leadTeam: "MI" }), null, "ROOM").badge;
-  assert.deepEqual(mi, { text: "MI", background: TEAMS.find(([code]) => code === "MI")[2], border: TEAMS.find(([code]) => code === "MI")[2], color: "#fff" });
+  assert.deepEqual(mi, { text: "MI", background: TEAMS.find(([code]) => code === "MI")[2], border: TEAMS.find(([code]) => code === "MI")[2], color: COLORS.white });
   const csk = buildStageModel(makeState({ leadTeam: "CSK" }), null, "ROOM").badge;
-  assert.deepEqual(csk, { text: "CSK", background: TEAMS[0][2], border: TEAMS[0][2], color: "#1A1405" });
+  assert.deepEqual(csk, { text: "CSK", background: TEAMS[0][2], border: TEAMS[0][2], color: COLORS.ink });
   assert.deepEqual(buildStageModel(makeState(), null, "ROOM").badge, { text: "–", background: "", border: "", color: "" });
 });
 

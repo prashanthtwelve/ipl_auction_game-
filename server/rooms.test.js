@@ -16,7 +16,7 @@ async function fixture(options = {}) {
     roomsApi,
     io,
     async client() {
-      const socket = createClient(url, { forceNew: true, reconnection: false });
+      const socket = createClient(url, { forceNew: true, reconnection: false, auth: { deviceSecret: "test-browser-proof-with-at-least-32-characters" } });
       clients.push(socket);
       await new Promise((resolve, reject) => {
         socket.once("connect", resolve);
@@ -350,16 +350,17 @@ test("leaving the lobby releases the team, removes the member and lets the playe
   assert.equal(again.ok, false);
 });
 
-test("when the host leaves the lobby the host role moves to a connected player", async t => {
+test("when the host leaves the lobby the game ends for everyone", async t => {
   const f = await fixture(); t.after(() => f.close());
   const host = await f.client();
   await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
   const guest = await f.client();
   await emit(guest, "room:join", { code: "ABCD", nickname: "Guest", clientId: "guest-id" });
-  const stateAfter = waitForLobby(guest, state => state.hostId === "guest-id");
+  const stateAfter = new Promise(resolve => guest.once("room:ended", resolve));
   await emit(host, "room:leave", {});
   const state = await stateAfter;
-  assert.equal(state.hostId, "guest-id");
+  assert.equal(state.reason, "The host left, so the game ended.");
+  assert.equal(f.roomsApi.rooms.has("ABCD"), false);
 });
 
 test("when the only player leaves the lobby the room is deleted", async t => {
@@ -371,7 +372,7 @@ test("when the only player leaves the lobby the room is deleted", async t => {
   assert.equal(f.roomsApi.rooms.has("ABCD"), false);
 });
 
-test("leaving during the auction keeps the seat and rejoining with the same code restores it", async t => {
+test("confirmed exit releases the seat; rejoining does not restore it", async t => {
   const f = await fixture(); t.after(() => f.close());
   const host = await f.client();
   await emit(host, "room:create", { nickname: "Host", clientId: "host-id" });
@@ -384,11 +385,11 @@ test("leaving during the auction keeps the seat and rejoining with the same code
   const started = await emit(host, "auction:start", { clientId: "host-id" });
   assert.equal(started.ok, true);
   assert.equal((await emit(guest, "room:leave", {})).ok, true);
-  assert.equal(f.roomsApi.rooms.get("ABCD").members.has("guest-id"), true);
+  assert.equal(f.roomsApi.rooms.get("ABCD").members.has("guest-id"), false);
   assert.equal((await emit(guest, "room:resume", { clientId: "guest-id" })).ok, false);
   const back = await emit(guest, "room:join", { code: "ABCD", nickname: "Guest", clientId: "guest-id" });
   assert.equal(back.ok, true);
-  assert.equal(back.state.teams.MI.clientId, "guest-id");
+  assert.equal(back.state.teams.MI, null);
   const resumed = await emit(await f.client(), "room:resume", { clientId: "guest-id" });
   assert.equal(resumed.ok, true);
 });
@@ -398,4 +399,23 @@ test("room:leave from a client that is not in a room is rejected", async t => {
   const lone = await f.client();
   const result = await emit(lone, "room:leave", {});
   assert.equal(result.ok, false);
+});
+
+
+test("a public client ID cannot be used to steal a seat without its browser proof", async t => {
+ const f=await fixture();t.after(()=>f.close());
+ const host=await f.client();
+ await emit(host,"room:create",{nickname:"Host",clientId:"host-id"});
+ await emit(host,"team:claim",{clientId:"host-id",team:"CSK"});
+ const attacker=await f.client();
+ f.io.of("/").sockets.get(attacker.id).handshake.auth.deviceSecret="different-browser-proof-with-32-characters";
+ // Proof is captured on connection; reconnect with a different proof.
+ attacker.disconnect();
+ attacker.auth={deviceSecret:"different-browser-proof-with-32-characters"};
+ await new Promise(resolve=>{attacker.once("connect",resolve);attacker.connect();});
+ const resumed=await emit(attacker,"room:resume",{clientId:"host-id"});
+ assert.equal(resumed.ok,false);
+ const joined=await emit(attacker,"room:join",{code:"ABCD",clientId:"host-id",nickname:"Host"});
+ assert.equal(joined.ok,false);
+ assert.equal(f.roomsApi.rooms.get("ABCD").members.get("host-id").socketId,host.id);
 });
