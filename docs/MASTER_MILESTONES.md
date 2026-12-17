@@ -1,0 +1,39 @@
+# Auction Night milestones
+
+Updated: 2026-12-17. Execute only the milestone the user explicitly assigns. Preserve the working tree and the commits below. Do not push, merge, or deploy without authorization for that milestone.
+
+## Current Git checkpoint
+
+- Repository: `https://github.com/prashanthtwelve/ipl_auction_game-`
+- Branch: `ui-redesign`
+- Latest implementation commit before this milestone record: `24479ac` (Render and credential documentation). See `git log -1` for the document commit at HEAD.
+- Preserved commits: `d0d12f1`, `761e337`, `cba4c54`
+- Working tree: the reviewed implementation, Render documentation, design-file rename, screenshots, and verification scripts were committed locally in `7b30158`, `9631bf8`, `4c2aff6`, and `24479ac`. The catalogue demo rename preserved the exact file content. No changes were reset or discarded.
+- Remote update: branch has not been pushed during this milestone; no pull request, merge, or production deployment was performed.
+
+## Completed checkpoints
+
+| Checkpoint | Evidence |
+| --- | --- |
+| Exact 147-player dataset | `d0d12f1`; latest data check counted 147 players and 147 unique names in `data/players.json`. |
+| Approved UI implementation | `761e337`, `cba4c54`, and `9631bf8`; catalogue styling and remaining ledgers/result card are committed. |
+| 44 viewport screenshots | `docs/screenshots/visual-pass/`, committed in `cba4c54`; Playwright used 390×844 and 1280×800 viewports. |
+| Room-full screenshots | `docs/screenshots/visual-pass/start-room-full-390.png` and `start-room-full-1280.png`; 30 connected clients reproduced the error. Committed in `4c2aff6`. |
+| Two-browser auction through matching results | `scripts/multiplayer-check.mjs` completed with two independent browser contexts, synchronized bids, pause/resume, reconnection, and matching final winner. Committed in `4c2aff6`. |
+| 126 passing tests | Latest complete `npm test`: 126 passed, 0 failed. |
+| Production build | Latest `npm run build`: successful Vite production build. |
+| Security scan | `scripts/security-scan.mjs`: latest pre-commit scan found zero signature findings across working tree, production bundle, and 268 historical Git blobs. `.env` and `.env.local` are ignored; `.env.example` has no credentials. This is a pattern scan, not a proof that no secret exists. |
+| Final visual verification | `node scripts/visual-check.mjs` completed with exit code 0 on the latest working tree. It refreshed 44 viewport screenshots at 390×844 and 1280×800, covering Start, Lobby, Auction, Teams, Players, Rules, and Results. Existing room-full screenshots at both sizes were inspected again. No visual defect was confirmed. The production build also passed before the run. |
+| Local repository finalization | Reviewed the working tree and test diff, tightened two exit-message assertions, and made local commits `7b30158`, `9631bf8`, `4c2aff6`, `24479ac` plus this milestone record. Final full suite: 126 passed, 0 failed. Production Vite build passed. No credential signature found. |
+
+## Pending milestones
+
+| Milestone | Current state / blocker |
+| --- | --- |
+| Render deployment preparation | The reviewed `render.yaml` and README preparation is committed. Confirm service dashboard settings and deployment behavior when assigned. Do not deploy. |
+| GitHub push and pull request | Await explicit milestone authorization. Push only `ui-redesign`; create PR against `main`; do not merge. |
+| Production deployment | Await explicit approval after review. No deployment URL has been verified for this redesign. |
+
+## Interruption checkpoint
+
+The interrupted final visual verification was resumed and completed. The Playwright check reported no page overflow, gutter crossing, narrow card or ledger rows, or stacked navigation tabs across its captured states. Visual inspection also confirmed the mobile squad slots, aligned stat values, sticky Start control, and representative card layouts. No source styling or game logic was changed during this milestone. Resume only the next milestone expressly assigned by the user; do not infer authorization for later milestones from this document.
