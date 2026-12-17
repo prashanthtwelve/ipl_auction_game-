@@ -10,10 +10,7 @@ export function homeAction({ inRoom, phase }) {
 }
 
 export function leaveMessage(isHost, phase) {
-  if (phase === "lobby") {
-    return isHost
-      ? "Leave this room? Someone else becomes the host."
-      : "Leave this room? Your team will be released.";
-  }
-  return "Leave this room? Your team and purse stay reserved, and you can rejoin with the same code.";
+  return isHost && phase !== "end"
+    ? "Exit game? This ends the game for everyone."
+    : "Leave this room? Your team will be released.";
 }

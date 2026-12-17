@@ -1,3 +1,5 @@
+import { COLORS } from "./theme.js";
+import { players as sourcePlayers } from "../../server/rules/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildStageModel } from "./stage-model.js";
@@ -13,7 +15,7 @@ function makeState({ role = "BAT", nationality = "IN", team2026 = "RR", leadTeam
   };
   return {
     phase: "auction",
-    lot: { index: 0, total: 130, player },
+    lot: { index: 0, total: sourcePlayers.length, player },
     bid: 5,
     nextBid: 5.5,
     leadTeam,
@@ -37,7 +39,7 @@ test("builds player labels, stat rows, lot line, bid, and avatar values", () => 
   assert.equal(model.ratingTag, "Rating 88");
   assert.equal(model.name, "Sample Player");
   assert.deepEqual(model.stats, LAB.BAT.map((label, index) => ({ label, value: "value " + index })));
-  assert.equal(model.baseLine, "Base ₹2.50 Cr · lot 1 of 130");
+  assert.equal(model.baseLine, `Base ₹2.50 Cr · lot 1 of ${sourcePlayers.length}`);
   assert.equal(model.bidText, fmt(5));
   assert.equal(model.lotKey, 0);
   assert.equal(model.avatarIndex, 17);
@@ -93,9 +95,9 @@ test("builds timer, stamp, and each bid button state", () => {
 
 test("sets badges for MI, CSK, and no leader", () => {
   const mi = buildStageModel(makeState({ leadTeam: "MI" }), null, "ROOM").badge;
-  assert.deepEqual(mi, { text: "MI", background: TEAMS.find(([code]) => code === "MI")[2], border: TEAMS.find(([code]) => code === "MI")[2], color: "#fff" });
+  assert.deepEqual(mi, { text: "MI", background: TEAMS.find(([code]) => code === "MI")[2], border: TEAMS.find(([code]) => code === "MI")[2], color: COLORS.white });
   const csk = buildStageModel(makeState({ leadTeam: "CSK" }), null, "ROOM").badge;
-  assert.deepEqual(csk, { text: "CSK", background: TEAMS[0][2], border: TEAMS[0][2], color: "#1A1405" });
+  assert.deepEqual(csk, { text: "CSK", background: TEAMS[0][2], border: TEAMS[0][2], color: COLORS.ink });
   assert.deepEqual(buildStageModel(makeState(), null, "ROOM").badge, { text: "–", background: "", border: "", color: "" });
 });
 

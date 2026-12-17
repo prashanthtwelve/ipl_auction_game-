@@ -7,17 +7,19 @@ export function renderPlayers(model, els, onToggle) {
   mark(els.pscope, "s", model.scope);
   mark(els.prole, "r", model.filters.role);
   mark(els.pnat, "n", model.filters.nat);
-  els.pnote.textContent = model.note;
+  els.pnote.textContent = model.note.split(". Sorted")[0] + ", sorted by rating";
   els.plist.textContent = "";
   if (model.rows.length === 0) {
     const empty = document.createElement("p");
     empty.className = "note";
     empty.textContent = model.empty;
+    const clear=document.createElement("button");clear.className="txt";clear.textContent="Clear filters";clear.onclick=()=>onToggle(null,true);empty.append(" ",clear);
     els.plist.appendChild(empty);
     return;
   }
   model.rows.forEach(row => {
     const button = document.createElement("button");
+    button.setAttribute("aria-expanded", String(row.open));
     button.className = "prow" + (row.open ? " open" : "");
     button.style.setProperty("--c", row.color);
     const top = document.createElement("div");

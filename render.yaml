@@ -3,7 +3,9 @@ services:
     name: ipl-auction-game
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build
+    numInstances: 1
+    autoDeployTrigger: off
+    buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /health
     envVars:

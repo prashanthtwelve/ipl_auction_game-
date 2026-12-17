@@ -1,3 +1,4 @@
+import { COLORS } from "./theme.js";
 import { fmt, LAB, ROLE, ROLE_COLOR, TM, TEAMS } from "./ui-constants.js";
 
 const IDEAL = { WK: 1, BAT: 4, AR: 2, BOWL: 4 };
@@ -16,7 +17,7 @@ export function buildStageModel(state, myTeam, roomCode) {
         text: leadTeam,
         background: TM[leadTeam][2],
         border: TM[leadTeam][2],
-        color: leadTeam === "CSK" ? "#1A1405" : "#fff"
+        color: leadTeam === "CSK" ? COLORS.ink : COLORS.white
       }
     : { text: "–", background: "", border: "", color: "" };
 
@@ -34,6 +35,7 @@ export function buildStageModel(state, myTeam, roomCode) {
   else if (leadTeam === myTeam) button = { text: "You lead. Hold your nerve.", disabled: true };
   else button = { text: "Bid " + fmt(nextBid), disabled: false };
 
+  if (state.paused) { talk = "Paused. Resumes in " + state.paused.secondsLeft; button = { text: "The clock is paused.", disabled: true }; }
   return {
     roomPill: "Room " + roomCode,
     teamPill: myTeam ? "You: " + myTeam + " · " + team.count + "/11" : "Spectating",

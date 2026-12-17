@@ -1,0 +1,28 @@
+export const COLORS = {
+  "paper": "#FAF9F6",
+  "paper2": "#F3F1EB",
+  "paper3": "#E9E6DD",
+  "rule": "#DEDAD0",
+  "rule2": "#BDB8AA",
+  "ink": "#111111",
+  "mute": "#6B685F",
+  "orange": "#E8400C",
+  "orangeh": "#C93408",
+  "good": "#1F7A4D",
+  "bad": "#B3261E",
+  "onchar": "#FAF9F6",
+  "muteon": "#A9A59A",
+  "white": "#fff",
+  "charhover": "#333",
+  "CSK": "#F4C20D",
+  "MI": "#1C6DD0",
+  "RCB": "#D4202E",
+  "KKR": "#6A45C2",
+  "DC": "#1F9BD6",
+  "SRH": "#F4811F",
+  "RR": "#E5198A",
+  "PBKS": "#E8574F",
+  "GT": "#4D67B0",
+  "LSG": "#25B0C9"
+};
+export function installTheme() { for (const [key,value] of Object.entries(COLORS)) document.documentElement.style.setProperty("--"+key,value); }

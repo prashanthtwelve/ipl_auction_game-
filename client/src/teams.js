@@ -1,24 +1,12 @@
-export function renderTeams(model, box) {
-  box.textContent = "";
-  if (model.empty) {
-    const empty = document.createElement("p");
-    empty.className = "note";
-    empty.textContent = model.empty;
-    box.appendChild(empty);
-    return;
-  }
-  model.cards.forEach(card => {
-    const element = document.createElement("div");
-    element.className = "sq";
-    element.style.setProperty("--c", card.color);
-    const title = document.createElement("h3");
-    title.textContent = card.title;
-    element.appendChild(title);
-    [card.summaryLine, card.mixLine, card.squadLine].forEach(line => {
-      const p = document.createElement("p");
-      p.textContent = line;
-      element.appendChild(p);
-    });
-    box.appendChild(element);
-  });
+import { el, teamMark, squadSlots } from "./dom.js";
+import { FULL_TEAMS } from "./announcements.js";
+export function renderTeams(model, box, lobby, auction) {
+ box.replaceChildren();if(model.empty){box.append(el("p","note",model.empty));return;}
+ model.cards.forEach(card=>{
+  const code=card.title.split(" · ")[0],live=auction?.teams[code];
+  const article=el("article","team-ledger"),row=el("div","row"),name=el("div","nm",FULL_TEAMS[code]);
+  row.append(teamMark(code),name,el("span","st",lobby?.teams[code]?.nickname||""));
+  article.append(row,el("p","summary",card.summaryLine),squadSlots(live?.mix));
+  const details=el("details"),summary=el("summary",null,"Squad");details.append(summary,el("p","summary",card.mixLine),el("p","summary",card.squadLine));article.append(details);box.append(article);
+ });
 }

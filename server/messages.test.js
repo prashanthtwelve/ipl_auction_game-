@@ -15,7 +15,7 @@ async function fixture({ now } = {}) {
   return {
     roomsApi,
     async client() {
-      const socket = createClient(url, { forceNew: true, reconnection: false });
+      const socket = createClient(url, { forceNew: true, reconnection: false, auth: { deviceSecret: "test-browser-proof-with-at-least-32-characters" } });
       clients.push(socket);
       await new Promise((resolve, reject) => {
         socket.once("connect", resolve);
@@ -70,7 +70,7 @@ test("chat trims text and uses the room member nickname", async t => {
   const host = await f.client();
   await createRoom(host);
   const message = await waitFor(host, "chat:message", () => host.emit("chat", { text: "  Hello room!  " }));
-  assert.deepEqual(message, { name: "Host", text: "Hello room!" });
+  assert.deepEqual(message, { name: "Host", text: "Hello room!", team: null });
 });
 
 test("empty, non-string, null, and malformed chat payloads are ignored", async t => {
@@ -131,7 +131,7 @@ test("spectators can chat", async t => {
   await createRoom(host);
   await ack(spectator, "room:join", { code: "ABCD", clientId: "spectator-id", nickname: "Watcher" });
   const message = await waitFor(host, "chat:message", () => spectator.emit("chat", { text: "hello" }));
-  assert.deepEqual(message, { name: "Watcher", text: "hello" });
+  assert.deepEqual(message, { name: "Watcher", text: "hello", team: null });
 });
 
 test("chat and reactions from a client outside a room are ignored", async t => {
@@ -164,7 +164,7 @@ test("accepts only the four exact reaction emoji", async t => {
   for (const emoji of ["🔥", "👏", "😱", "😂"]) {
     time += 300;
     const reaction = await waitFor(watcher, "react:fx", () => host.emit("react", { emoji }));
-    assert.deepEqual(reaction, { emoji });
+    assert.deepEqual(reaction, { emoji, nickname: "Host" });
   }
 
   const received = watch(watcher, "react:fx");
@@ -184,7 +184,7 @@ test("rate-limits a client's reactions for less than 300 milliseconds", async t 
   await ack(watcher, "room:join", { code: "ABCD", clientId: "watcher-id", nickname: "Watcher" });
 
   const first = await waitFor(watcher, "react:fx", () => host.emit("react", { emoji: "🔥" }));
-  assert.deepEqual(first, { emoji: "🔥" });
+  assert.deepEqual(first, { emoji: "🔥", nickname: "Host" });
   const received = watch(watcher, "react:fx");
   time = 5299;
   host.emit("react", { emoji: "👏" });
@@ -194,7 +194,7 @@ test("rate-limits a client's reactions for less than 300 milliseconds", async t 
   time = 5300;
   const atBoundary = await waitFor(watcher, "react:fx", () => host.emit("react", { emoji: "👏" }));
   received.stop();
-  assert.deepEqual(atBoundary, { emoji: "👏" });
+  assert.deepEqual(atBoundary, { emoji: "👏", nickname: "Host" });
 });
 
 test("chat and reactions remain available during auction and end phases", async t => {
