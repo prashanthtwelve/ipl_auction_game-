@@ -6,10 +6,10 @@ Updated: 2026-12-17. Execute only the milestone the user explicitly assigns. Pre
 
 - Repository: `https://github.com/prashanthtwelve/ipl_auction_game-`
 - Branch: `ui-redesign`
-- Latest completed milestone before Render preparation: `9d30a10` (local repository finalization). See `git log -1` for the current document commit at HEAD.
+- The approved GitHub branch is `ui-redesign`; see `git log -1` for its current HEAD.
 - Preserved commits: `d0d12f1`, `761e337`, `cba4c54`
 - Working tree: the reviewed implementation, Render documentation, design-file rename, screenshots, and verification scripts were committed locally in `7b30158`, `9631bf8`, `4c2aff6`, and `24479ac`. The catalogue demo rename preserved the exact file content. No changes were reset or discarded.
-- Remote update: branch has not been pushed during this milestone; no pull request, merge, or production deployment was performed.
+- Pull request: [#1](https://github.com/prashanthtwelve/ipl_auction_game-/pull/1) targets `main`.
 
 ## Completed checkpoints
 
@@ -27,12 +27,14 @@ Updated: 2026-12-17. Execute only the milestone the user explicitly assigns. Pre
 | Local repository finalization | Reviewed the working tree and test diff, tightened two exit-message assertions, and made local commits `7b30158`, `9631bf8`, `4c2aff6`, `24479ac` plus this milestone record. Final full suite: 126 passed, 0 failed. Production Vite build passed. No credential signature found. |
 | Render deployment preparation | Reviewed `render.yaml`, Dockerfile, server binding, static routes, health route, and Socket.IO origin policy. `scripts/render-readiness.mjs` passed on a fresh production process using `PORT=3127`: `/health`, HTML, built JavaScript, and same-origin WebSocket. Build passed. Render setup and environment variables are documented in README. Dashboard configuration and live Render behavior remain unverified because no deployment was authorized. |
 | GitHub publication | Confirmed `origin` is the existing repository and default branch is `main`; reviewed the complete PR diff. No GitHub Actions workflow exists. `render.yaml` has `autoDeployTrigger: off`, though an existing Render dashboard setting remains unverified. Security scan found no credential signatures; `.env`, `.env.local`, and `client/dist` are ignored. Pushed `ui-redesign` and created draft PR [#1](https://github.com/prashanthtwelve/ipl_auction_game-/pull/1). No merge or deployment was performed. |
+| Final GitHub review | User approved the UI and gameplay implementation and authorized the GitHub merge, accepting that an external hosting integration might deploy. Fresh verification: 126 tests passed, production build passed, source data and design JSON hashes matched, security scan found zero credential signatures in the working tree, bundle, and 274 historical blobs. GitHub reports zero configured check runs. Hosting is user-managed. |
 
 ## Pending milestones
 
 | Milestone | Current state / blocker |
 | --- | --- |
-| Production deployment | Await explicit approval after review. No deployment URL has been verified for this redesign. |
+| Final GitHub merge | Authorized by the user; mark PR #1 ready and merge it into `main`, then verify local and remote `main` match. |
+| Hosting | User-managed after GitHub merge. The user will create a new hosting service and game URL independently. No hosting account access, service creation, or deployment is part of this milestone. |
 
 ## Interruption checkpoint
 
