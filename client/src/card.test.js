@@ -1,3 +1,4 @@
+import { COLORS } from "./theme.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CARD_FONT_LOADS, drawResultCard } from "./card.js";
@@ -21,7 +22,7 @@ test("draws the result card at the reference height for 1, 3, and 10 rows", () =
       const card = drawResultCard({
         room: "ABCD",
         rows: Array.from({ length: count }, (_, index) => ({
-          color: "#fff", rank: index + 1, team: "CSK", owner: "Owner", total: 80
+          color: COLORS.white, rank: index + 1, team: "CSK", owner: "Owner", total: 80
         }))
       });
       assert.equal(card.width, 1080);
@@ -34,7 +35,7 @@ test("draws the result card at the reference height for 1, 3, and 10 rows", () =
   }
 });
 
-test("the card draws with the pitch-green colors and Plex fonts", () => {
+test("the card draws with the approved catalogue colors and fonts", () => {
   const fills = [];
   const fonts = [];
   const context = {
@@ -46,12 +47,12 @@ test("the card draws with the pitch-green colors and Plex fonts", () => {
   const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
   globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
   try {
-    drawResultCard({ room: "ABCD", rows: [{ color: "#fff", rank: 1, team: "CSK", owner: "Owner", total: 80 }] });
+    drawResultCard({ room: "ABCD", rows: [{ color: COLORS.white, rank: 1, team: "CSK", owner: "Owner", total: 80 }] });
   } finally {
     if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
     else delete globalThis.document;
   }
-  assert.ok(fills.includes("#0A140F") && fills.includes("#1B3326"));
-  assert.ok(fonts.every(font => font.includes("IBM Plex")));
+  assert.ok(fills.includes(COLORS.paper) && fills.includes(COLORS.paper3));
+  assert.ok(fonts.every(font => /Newsreader|Hanken Grotesk|JetBrains Mono/.test(font)));
   for (const font of fonts) assert.ok(CARD_FONT_LOADS.includes(font), font);
 });
