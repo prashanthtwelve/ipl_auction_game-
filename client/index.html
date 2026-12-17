@@ -4,103 +4,100 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Auction Night</title>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="app">
-
-<section id="home">
-  <h1 class="disp">Auction<br>Night</h1>
-  <p class="sub">₹120 Cr purse. Ten franchises. Outbid your friends and build the best squad.</p>
-  <input id="nick" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off">
-  <div class="row"><button class="btn" id="mk">Create room</button></div>
-  <div class="row"><input id="jc" maxlength="4" placeholder="Room code" aria-label="Room code" autocomplete="off" style="text-transform:uppercase"><button class="btn ghost" id="jn" style="width:130px">Join</button></div>
-  <p class="note" id="hs"></p>
-  <p class="note">Players and IPL 2026 season stats come from public cricket sites. Ratings and base prices are this game’s own formula.</p>
-</section>
-
-<section id="lobby" hidden>
-  <div class="bar"><button class="code disp" id="lc" aria-label="Copy room code"></button><span class="pill" id="ln"></span></div>
-  <p class="note" style="margin:0">Tap a team to claim it. Unclaimed teams stay offline.</p>
-  <div class="grid" id="grid"></div>
-  <p class="note" id="lotsnote"></p>
-  <div class="seg" id="lots" hidden><button data-n="40">40 players</button><button data-n="80">80 players</button><button data-n="0">All players</button></div>
-  <button class="btn ghost" id="rdy" hidden>I’m ready</button>
-  <button class="btn" id="go" hidden>Start auction</button>
-  <p class="note" id="lw"></p>
-</section>
-
-<section id="stage" hidden>
-  <div class="bar"><span class="pill" id="sr"></span><span class="pill" id="sm"></span></div>
-  <div class="lot">
-    <div class="spot"></div>
-    <div class="top">
-      <div id="av"></div>
-      <div class="info">
-        <div class="tags"><span class="tag" id="trole"></span><span class="tag" id="tnat"></span><span class="tag" id="trate"></span></div>
-        <div class="disp" id="pname"></div>
-        <div class="stats" id="stats"></div>
-      </div>
-    </div>
-    <div class="bidrow">
-      <div><span class="lab" id="base"></span><span class="disp" id="bid"></span></div>
-      <div class="lead"><span class="lab">Leading</span><br><span id="badge">–</span></div>
-      <div class="ring"><svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true"><circle cx="38" cy="38" r="32" fill="none" stroke="#26304A" stroke-width="5"/><circle id="arc" cx="38" cy="38" r="32" fill="none" stroke="#E8B84A" stroke-width="5" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="0"/></svg><span class="disp" id="tnum"></span></div>
-    </div>
-    <div id="talk"></div>
-    <button class="btn" id="bidbtn"></button>
-    <div id="toast" role="status"></div>
-    <div id="stamp"><div class="disp big" id="stxt"></div><p id="ssub"></p></div>
-  </div>
-  <p class="need" id="need"></p>
-  <div class="strip" id="strip"></div>
-  <div class="react" id="react"></div>
-  <details class="chat"><summary>Chat and bid log</summary><div id="blog" class="blog"></div><div id="clog" class="clog"></div><div class="row" style="margin-top:0"><input id="cin" maxlength="120" placeholder="Say something" aria-label="Chat message" autocomplete="off"><button class="btn" id="csend" style="width:90px">Send</button></div></details>
-  <div id="fx" aria-hidden="true"></div>
-</section>
-
-<section id="end" hidden>
-  <h1 class="disp" style="font-size:64px;margin-top:20px">Hammer down.</h1>
-  <p class="sub">The auction is over. Here is who bought what.</p>
-  <div id="sqs"></div>
-  <h2 class="disp" style="font-size:36px;margin:22px 0 4px;color:var(--flood)">Awards</h2>
-  <div id="awards"></div>
-  <button class="btn" id="savecard" style="margin-top:14px">Save result card</button>
-  <p class="note" id="cardnote"></p>
-</section>
-
-<section id="players" hidden>
-  <h2 class="disp" style="margin-top:6px">Players</h2>
-  <p class="note" id="pnote" style="margin-top:4px"></p>
-  <input id="psearch" maxlength="30" placeholder="Search by name" aria-label="Search players" autocomplete="off" style="margin:12px 0 10px">
-  <div class="seg" id="pscope" hidden><button data-s="coming">Still to come</button><button data-s="all">All players</button></div>
-  <div class="seg" id="prole"><button data-r="all">All</button><button data-r="BAT">Bat</button><button data-r="WK">WK</button><button data-r="AR">AR</button><button data-r="BOWL">Bowl</button></div>
-  <div class="seg" id="pnat"><button data-n="all">Any</button><button data-n="IN">Indian</button><button data-n="OS">Overseas</button></div>
-  <div id="plist"></div>
-</section>
-<section id="teams" hidden>
-  <h2 class="disp" style="margin-top:6px">Teams</h2>
-  <p class="note" style="margin-top:4px">Purse, squad and overseas count for every team.</p>
-  <div id="tlist"></div>
-</section>
-<section id="rules" hidden>
-  <h2 class="disp" style="margin-top:6px">How to play</h2>
-  <div class="sq" style="--c:#F1EEE0"><h3>Purse</h3><p>Every team starts with ₹120 Cr. Spend it on exactly 11 players.</p></div>
-  <div class="sq" style="--c:#F1EEE0"><h3>Your XI</h3><p>The ideal XI is 1 keeper, 4 batters, 2 all-rounders and 4 bowlers. You may buy one extra in any role, so the limits are 2 keepers, 5 batters, 3 all-rounders and 5 bowlers. No more than 4 overseas players.</p></div>
-  <div class="sq" style="--c:#F1EEE0"><h3>Bidding</h3><p>The first bid is the base price. Each bid after that adds ₹0.25 Cr below ₹5 Cr, ₹0.50 Cr up to ₹10 Cr, and ₹1 Cr above that. You can’t bid if it would leave less than ₹0.30 Cr for each empty squad slot.</p></div>
-  <div class="sq" style="--c:#F1EEE0"><h3>The clock</h3><p>15 seconds per player, and 12 seconds after every bid. If nobody bids, the player goes unsold. The auction ends when every team has 11 players.</p></div>
-  <div class="sq" style="--c:#F1EEE0"><h3>Scoring</h3><p>100 points: balance 50 (how close your squad is to the ideal XI), quality 40 (the ratings of your 11) and budget 10 (spending your purse wisely). Ties go to the higher quality score.</p></div>
-  <div class="sq" style="--c:#F1EEE0"><h3>Awards</h3><p>Best Bargain, Biggest Overspend and Top Star Buy are given out after the auction.</p></div>
-</section>
-</div>
-<div class="leave" id="leave" hidden><p id="leavetxt"></p><div class="row"><button class="btn ghost" id="stay">Stay</button><button class="btn" id="leavego">Leave</button></div></div>
 <nav class="nav" id="nav" aria-label="Main">
-  <button id="nhome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg><span id="nhomel">Home</span></button>
+  <button id="nauction" hidden>Auction</button><button id="nhome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg><span id="nhomel">Home</span></button>
   <button id="nteams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Teams</span></button>
   <button id="npl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6"/><path d="M17 5.5a3 3 0 0 1 0 5.5M18 14c2.5.7 3.5 2.5 3.5 6"/></svg><span>Players</span></button>
   <button id="ninv" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span id="ninvl">Invite</span></button>
   <button id="nrules"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Rules</span></button>
 </nav>
+<div id="app">
+
+<section id="home" class="start">
+ <div><h1 class="wm"><span>Auction</span><span class="o">Night</span></h1><p class="lede">A live auction for friends. Each of the 10 teams gets <b>₹120 Cr</b> to fill <b>11 players</b>, with <b>4 overseas</b> at most, from one shared pool of real IPL 2026 players.</p></div>
+ <div><div class="notice" id="servernotice" hidden><span id="noticetext"></span><button class="txt" id="dismissnotice">Dismiss</button></div><div class="notice sub" id="returning" hidden><span id="returntext"></span><button class="sbtn pri" id="rejoin">Rejoin</button></div>
+ <div class="slip"><span class="lb cp0">Bidder registration</span><div class="inv" id="invitehead" hidden></div><div class="step fld"><label class="lb" for="nick">Nickname</label><input id="nick" maxlength="16" placeholder="Aarav" aria-label="Your name" autocomplete="off"><p class="err" id="nickerror" aria-live="polite"></p></div><div class="step" id="createblock"><button class="pbtn" id="mk">Create room</button></div><div class="step"><div class="or" id="joinor">or join a room</div><label class="lb" for="jc">Room code</label><div class="jr"><div class="code" id="codecells"><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><input id="jc" maxlength="4" aria-label="Room code" autocomplete="off"></div><button class="pbtn gh" id="jn">Join</button></div><p class="err" id="hs" aria-live="polite"></p></div></div></div></section>
+
+<section id="lobby" hidden>
+  <div class="slab lob"><div class="lb">Room code</div><div class="rc" id="roomdisplay"></div><button class="cp" id="lc" aria-label="Copy room code">Copy invite link</button><p class="mono" id="ln"></p></div><div class="slots10" id="readyslots"></div><p class="hint" id="readycount"></p>
+  <p class="hint" id="pickhint">Pick a team to take part. Unclaimed teams sit out.</p>
+  <div class="grid" id="grid"></div>
+  <div class="ctrl"><label class="lb">Players in the auction</label>
+  <div class="seg" id="lots" hidden><button data-n="40">40</button><button data-n="80">80</button><button data-n="0">All</button></div>
+  <p class="note" id="lotsnote"></p>
+  <p class="cap2" id="lotowner"></p></div><div id="readyparking" hidden><button class="rb" id="rdy" hidden>Ready</button></div><div class="startbar">
+  <button class="btn" id="go" hidden>Start auction</button>
+  <p class="note" id="lw" aria-live="polite"></p></div>
+</section>
+
+<section id="stage" hidden>
+  <div class="bar"><span class="pill" id="sr"></span><span class="pill" id="sm"></span></div>
+  <div class="auction-layout"><div class="lot"><div class="opts"><button class="ib" id="pause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><span class="lb" id="lotlabel"></span><span class="sp"></span><button class="ib" id="exitgame" aria-label="Exit game" title="Exit game"><svg viewBox="0 0 24 24"><path d="M9 3H4v18h5M12 8l5 4-5 4M8 12h12"/></svg></button><button class="ib" id="removeplayer" aria-label="Remove player" title="Remove player"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 10h6"/></svg></button></div><div class="strip" id="removeledger" hidden></div>
+    <div class="spot"></div>
+    <div class="top">
+      <div id="av"></div>
+      <div class="info">
+        <div class="tags"><span class="tag" id="trole"></span><span class="tag" id="tnat"></span><span class="tag" id="trate" hidden></span><span class="tag" id="teamtag"></span></div>
+        <div class="disp" id="pname"></div>
+        
+      </div>
+    </div>
+    <div class="cells" id="stats"></div><div class="slab"><div class="bidrow">
+      <div><span class="lab" id="base"></span><div class="lb" id="bidcaption"></div><span class="disp" id="bid"></span></div>
+      <div class="lead" id="leaderrow"><span id="badge">–</span><span id="leadername"></span></div>
+      <div class="clock"><span id="tnum"></span><div class="meter"><i id="arc"></i></div></div>
+    </div>
+    <div id="talk" aria-live="polite"></div>
+    <button class="btn" id="bidbtn"></button>
+    <div id="toast" role="status"></div>
+    <div id="stamp"><div class="rl"></div><div class="disp big" id="stxt"></div><p id="ssub"></p></div>
+  </div><div class="slots" id="squadslots"></div>
+  <p class="need" id="need"></p></div><aside class="auction-side">
+  
+  <div class="react" id="react"></div>
+  <details class="chat" open><summary>Chat</summary><div id="blog" class="blog"></div><div id="clog" class="clog"></div><div class="row"><input id="cin" maxlength="120" placeholder="Say something" aria-label="Chat message" autocomplete="off"><button class="btn" id="csend">Send</button></div></details><h2 class="sec">Teams</h2><div class="strip" id="strip"></div>
+</aside></div><div id="fx" aria-hidden="true"></div>
+</section>
+
+<section id="end" hidden>
+  <h1 class="sec">Hammer down.</h1><div class="win" id="winner"></div>
+  <p class="sub">The auction is over. Here is who bought what.</p>
+  <div id="sqs"></div>
+  <h2 class="disp">Awards</h2>
+  <div id="awards"></div>
+  <button class="btn" id="savecard">Save result card</button>
+  <p class="note" id="cardnote"></p>
+</section>
+
+<section id="players" hidden>
+  <h2 class="disp">Players</h2>
+  <p class="note" id="pnote"></p>
+  <div class="flt"><input id="psearch" maxlength="30" placeholder="Search by name" aria-label="Search players" autocomplete="off">
+  <div class="seg" id="pscope" hidden><button data-s="coming">Still to come</button><button data-s="all">All players</button></div>
+  <div class="seg" id="prole"><button data-r="all">All</button><button data-r="BAT">Bat</button><button data-r="WK">WK</button><button data-r="AR">AR</button><button data-r="BOWL">Bowl</button></div>
+  <div class="seg" id="pnat"><button data-n="all">Any</button><button data-n="IN">Indian</button><button data-n="OS">Overseas</button></div>
+</div><div id="plist"></div>
+</section>
+<section id="teams" hidden>
+  <h2 class="disp">Teams</h2>
+  <p class="note">Purse, squad and overseas count for every team.</p>
+  <div id="tlist"></div>
+</section>
+<section id="rules" hidden>
+  <h2 class="disp">How to play</h2>
+  <div class="sq"><h3>Purse</h3><p>Every team starts with ₹120 Cr. Spend it on exactly 11 players.</p></div>
+  <div class="sq"><h3>Your XI</h3><p>The ideal XI is 1 keeper, 4 batters, 2 all-rounders and 4 bowlers. You may buy one extra in any role, so the limits are 2 keepers, 5 batters, 3 all-rounders and 5 bowlers. No more than 4 overseas players.</p></div>
+  <div class="sq"><h3>Bidding</h3><p>The first bid is the base price. Each bid after that adds ₹0.25 Cr below ₹5 Cr, ₹0.50 Cr up to ₹10 Cr, and ₹1 Cr above that. You can’t bid if it would leave less than ₹0.30 Cr for each empty squad slot.</p></div>
+  <div class="sq"><h3>The clock</h3><p>15 seconds per player, and 12 seconds after every bid. If nobody bids, the player goes unsold. The auction ends when every team has 11 players.</p></div>
+  <div class="sq"><h3>Scoring</h3><p>100 points: balance 50 (how close your squad is to the ideal XI), quality 40 (the ratings of your 11) and budget 10 (spending your purse wisely). Ties go to the higher quality score.</p></div>
+  <div class="sq"><h3>Awards</h3><p>Best Bargain, Biggest Overspend and Top Star Buy are given out after the auction.</p></div>
+</section>
+</div>
+<div class="leave" id="leave" hidden><p id="leavetxt"></p><div class="row"><button class="btn ghost" id="stay">Cancel</button><button class="btn" id="leavego">Confirm</button></div></div>
+
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -3,22 +3,30 @@ import { av } from "./ui-constants.js";
 let previousLotKey;
 let hasRenderedLot = false;
 
-export function renderStage(model, els) {
+export function renderStage(model, els, state, myTeam) {
   els.sr.textContent = model.roomPill;
   els.sm.textContent = model.teamPill;
-  els.trole.textContent = model.roleTag;
-  els.tnat.textContent = model.natTag;
+  els.trole.textContent = state?.lot.player.role || model.roleTag;
+  els.tnat.textContent = state ? (state.lot.player.nationality === "IN" ? "Indian" : "Overseas") : model.natTag;
   els.trate.textContent = model.ratingTag;
   els.pname.textContent = model.name;
   els.base.textContent = model.baseLine;
+  if (state) {
+    const teamTag = document.getElementById("teamtag");
+    teamTag.hidden = !state.lot.player.team2026;
+    teamTag.textContent = state.lot.player.team2026 ? state.lot.player.team2026 + " 2026" : "";
+    document.getElementById("bidcaption").textContent = state.leadTeam ? "Current bid" : "Opening bid";
+    document.getElementById("leadername").textContent = state.leadTeam ? state.teams[state.leadTeam]?.owner + (state.leadTeam === myTeam ? " (you)" : "") : "No bids yet";
+  }
   els.bid.textContent = model.bidText;
   els.badge.textContent = model.badge.text;
   els.badge.style.background = model.badge.background;
   els.badge.style.borderColor = model.badge.border;
   els.badge.style.color = model.badge.color;
   els.tnum.textContent = model.timerText;
-  els.arc.setAttribute("stroke-dashoffset", String(model.ringOffset));
+  els.arc.style.transform = "scaleX(" + (1 - model.ringOffset / 201) + ")";
   els.talk.textContent = model.talk;
+  els.talk.classList.toggle("go", Boolean(state?.leadTeam && state.secondsLeft <= 4 && !state.paused));
   if (els.need) els.need.textContent = model.needText;
   els.bidbtn.textContent = model.button.text;
   els.bidbtn.disabled = model.button.disabled;
@@ -35,17 +43,7 @@ export function renderStage(model, els) {
     els.strip.appendChild(element);
   });
 
-  els.blog.textContent = "";
-  if (model.logLines.length === 0) {
-    els.blog.textContent = model.logEmpty;
-  } else {
-    model.logLines.forEach(line => {
-      const element = document.createElement("div");
-      element.textContent = line;
-      els.blog.appendChild(element);
-    });
-  }
-
+  els.blog.replaceChildren();
   if (model.stamp.show) {
     els.stxt.textContent = model.stamp.big;
     els.ssub.textContent = model.stamp.sub;
@@ -54,12 +52,15 @@ export function renderStage(model, els) {
     els.stamp.className = "";
   }
 
-  if (!hasRenderedLot || model.lotKey !== previousLotKey) {
+  const renderKey = model.roomPill + ":" + model.lotKey + ":" + model.name;
+  if (!hasRenderedLot || renderKey !== previousLotKey) {
     hasRenderedLot = true;
-    previousLotKey = model.lotKey;
-    els.av.innerHTML = av(model.avatarIndex, model.avatarPlayer, model.avatarColor, model.avatarLotNo);
+    previousLotKey = renderKey;
+    els.av.innerHTML = av(model.avatarIndex, model.avatarPlayer, model.avatarColor, model.avatarLotNo, state?.lot.player.team2026);
+    els.av.style.setProperty("--c", model.avatarColor);
     els.stats.textContent = "";
-    model.stats.forEach(stat => {
+    const stats = state ? [{ label: "Rating", value: state.lot.player.rating }, ...model.stats] : model.stats;
+    stats.forEach(stat => {
       const row = document.createElement("div");
       const label = document.createElement("span");
       const value = document.createElement("b");
@@ -69,6 +70,5 @@ export function renderStage(model, els) {
       row.appendChild(value);
       els.stats.appendChild(row);
     });
-    els.stamp.className = "";
   }
 }
