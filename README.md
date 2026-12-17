@@ -2,7 +2,9 @@
 
 Live multiplayer IPL auction for friends. Express and Socket.IO run the rooms and the auction; the Vite client draws the screens. Up to 10 teams, 147 players with IPL 2026 season stats (`data/players.json`), squads of 11, an ideal XI of 1 keeper, 4 batters, 2 all-rounders and 4 bowlers, and a 100-point score (balance 50, quality 40, budget 10).
 
-Screens: Home, Lobby (teams, ready, 40/80/all lot count), Auction (bidding, chat, reactions, bid log, squad-needs line), Results (scores, awards, result card). A bottom bar adds Home, Teams, Players (browse the pool; during the auction it lists who is still to come, sorted by rating and never in auction order), Invite and Rules.
+Screens: Home, Lobby (teams, ready, 40/80/all lot count), Auction (bidding, chat, reactions, squad-needs line), Results (scores, awards, result card). A navigation bar adds Home, Teams, Players, Invite and Rules.
+
+During an active room, Home and Exit game ask for confirmation. A guest who confirms leaves immediately and releases their team. If the host confirms, the room ends and every guest returns to Start with a notice. The host can remove another player only during the auction; that team is released and excluded from final standings. After results, New game leaves the finished room. An unexpected disconnect keeps a seat available for the same browser to rejoin using its local session proof.
 
 ## Requirements
 Node.js 20.19+ or 22.12+, and npm.
@@ -56,11 +58,15 @@ gcloud run deploy auction-night --source . --region asia-south1 --allow-unauthen
 1. Create an account at [render.com](https://render.com/).
 2. Connect your GitHub account to Render and authorize access to `prashanthtwelve/ipl_auction_game-`.
 3. In the Render dashboard, choose **New +**, then **Web Service**, and select this repository.
-4. Check that Render uses the Node runtime, the Free plan, health check path `/health`, and `NODE_VERSION=22` from `render.yaml`. If the dashboard has not filled the commands in, set the build command to `npm install && npm run build` and the start command to `npm start`.
+4. Check that Render uses the Node runtime, the Free plan, one instance, health check path `/health`, and `NODE_VERSION=22` from `render.yaml`. If the dashboard has not filled the commands in, set the build command to `npm ci && npm run build` and the start command to `npm start`.
 5. Choose **Create Web Service** and wait for the deployment to finish.
 6. Open the public URL Render shows for the service. The game should load from that URL.
 7. Create a room and share the invite as `URL/?room=CODE`, replacing `URL` with the public service URL and `CODE` with the room code.
 
-Free services sleep after inactivity, so the first load after a quiet period can take about a minute. Room data is held in memory and is lost whenever the server restarts.
+The Blueprint disables automatic deployment. Confirm the existing service's linked branch and Auto-Deploy setting in the Render dashboard before merging; dashboard settings can differ from the repository. Deploy manually only after approval. Do not set `TEST_POOL` or `FAST` on Render.
+
+Free services sleep after 15 minutes without inbound HTTP requests or WebSocket messages, so the first load after a quiet period can take about a minute. Room data is held in memory and is lost whenever the server restarts, sleeps, or redeploys. The project has no database to back up or migrate. Back up the Git repository and `data/players.json` for source and player data; active rooms cannot be restored from a backup.
+
+The current game needs no private API keys. If an integration is added, set its keys in Render **Environment** as server-side values; do not prefix them with `VITE_` or put them in client code. `.env` files are ignored by Git and `.env.example` contains placeholders only. The Dockerfile remains available for independent hosting.
 
 Player data lives in `data/players.json`.
