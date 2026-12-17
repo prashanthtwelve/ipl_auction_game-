@@ -221,7 +221,8 @@ html,body,#app,.page,main,header,section,.nav{min-width:0;width:100%}
 .slots{grid-template-columns:repeat(11,minmax(0,1fr));min-width:0}.slots span{min-width:0}
 #stats>div{display:flex;flex-direction:column;min-width:0}#stats b{margin-top:auto;padding-top:3px}
 .tile{border-left:3px solid transparent;position:relative}.tile.mine{border-left-color:var(--c)}
-.tile .pick{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0}.tile.free .to{margin-right:42px}
+.tile .pick{position:absolute;right:65px;top:50%;transform:translateY(-50%);margin:0}.tile.free .to{margin-right:0}
 #bidbtn{font-size:19px;font-weight:600}#bid{margin-top:10px}
-.opts .ib:first-child{margin-left:-12px}.opts .ib:last-child{margin-right:-12px}
+.opts .ib:first-child{margin-left:-12px}.opts .ib:last-child{margin-right:0}
 #lobby{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+#leave{width:calc(100% - 32px)}

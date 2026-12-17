@@ -322,7 +322,6 @@ $("go").addEventListener("click", () => {
 $("rdy").addEventListener("click", () => {
   if (!lobbyState) return;
   const model = buildLobbyModel(lobbyState, clientId);
-  $("pickhint").hidden = Boolean(myTeam);
   if (model.rdy.show) sendWithAck("ready", { ready: !model.myReady }, "lw");
 });
 
@@ -362,6 +361,7 @@ $("savecard").addEventListener("click", async () => {
 function renderLobby() {
   if (!lobbyState) return;
   const model = buildLobbyModel(lobbyState, clientId);
+  $("pickhint").hidden = Boolean(myTeam);
   $("roomdisplay").textContent = roomCode.toUpperCase();
   $("lc").textContent = "Copy invite link";
   $("readyslots").replaceChildren(...TEAMS.map(([code]) => { const el=document.createElement("span"); const owner=lobbyState.teams[code]; el.className=owner?.ready ? "rd" : owner ? "cl" : ""; return el; }));
