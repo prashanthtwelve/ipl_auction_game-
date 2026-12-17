@@ -55,18 +55,18 @@ gcloud run deploy auction-night --source . --region asia-south1 --allow-unauthen
 
 ## Deploy on Render
 
-1. Create an account at [render.com](https://render.com/).
-2. Connect your GitHub account to Render and authorize access to `prashanthtwelve/ipl_auction_game-`.
-3. In the Render dashboard, choose **New +**, then **Web Service**, and select this repository.
-4. Check that Render uses the Node runtime, the Free plan, one instance, health check path `/health`, and `NODE_VERSION=22` from `render.yaml`. If the dashboard has not filled the commands in, set the build command to `npm ci && npm run build` and the start command to `npm start`.
-5. Choose **Create Web Service** and wait for the deployment to finish.
-6. Open the public URL Render shows for the service. The game should load from that URL.
-7. Create a room and share the invite as `URL/?room=CODE`, replacing `URL` with the public service URL and `CODE` with the room code.
+After approval to deploy:
+
+1. Connect the existing GitHub repository `prashanthtwelve/ipl_auction_game-` to Render. Select the reviewed branch or commit for the deployment; do not change the live service's linked branch without approval.
+2. For a **Blueprint** service, use the repository's `render.yaml`. For a manually created **Web Service**, enter its settings in the dashboard yourself; the YAML does not automatically configure a manually created service.
+3. Use **Node**, **Free**, **one instance**, build command `npm ci && npm run build`, start command `npm start`, health check path `/health`, and **Auto-Deploy off**. Set `NODE_VERSION=22` and `NODE_ENV=production`. Render supplies `PORT`; do not hard-code it in the dashboard. The server listens on `0.0.0.0` and reads that variable.
+4. Check all settings in the existing service dashboard before any manual deploy, especially the linked branch and Auto-Deploy switch. A repository Blueprint cannot prove the dashboard's current state.
+5. Once deployment is approved, deploy manually, open the Render URL, check `/health`, and play a two-client game. Invite friends with `URL/?room=CODE`.
 
 The Blueprint disables automatic deployment. Confirm the existing service's linked branch and Auto-Deploy setting in the Render dashboard before merging; dashboard settings can differ from the repository. Deploy manually only after approval. Do not set `TEST_POOL` or `FAST` on Render.
 
 Free services sleep after 15 minutes without inbound HTTP requests or WebSocket messages, so the first load after a quiet period can take about a minute. Room data is held in memory and is lost whenever the server restarts, sleeps, or redeploys. The project has no database to back up or migrate. Back up the Git repository and `data/players.json` for source and player data; active rooms cannot be restored from a backup.
 
-The current game needs no private API keys. If an integration is added, set its keys in Render **Environment** as server-side values; do not prefix them with `VITE_` or put them in client code. `.env` files are ignored by Git and `.env.example` contains placeholders only. The Dockerfile remains available for independent hosting.
+The current game needs no private API keys or database credentials. Required server configuration is `NODE_ENV=production`; `NODE_VERSION=22` selects the Node runtime, and Render supplies `PORT`. `TEST_POOL` and `FAST` are local test settings and must be absent on Render. If an integration is added, set its keys in Render **Environment** as server-side values; do not prefix them with `VITE_` or put them in client code. `.env` files are ignored by Git and `.env.example` contains placeholders only. The Dockerfile remains available for independent hosting without ChatGPT Plus or @Sites.
 
 Player data lives in `data/players.json`.

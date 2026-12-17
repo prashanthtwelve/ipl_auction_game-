@@ -6,7 +6,7 @@ Updated: 2026-12-17. Execute only the milestone the user explicitly assigns. Pre
 
 - Repository: `https://github.com/prashanthtwelve/ipl_auction_game-`
 - Branch: `ui-redesign`
-- Latest implementation commit before this milestone record: `24479ac` (Render and credential documentation). See `git log -1` for the document commit at HEAD.
+- Latest completed milestone before Render preparation: `9d30a10` (local repository finalization). See `git log -1` for the current document commit at HEAD.
 - Preserved commits: `d0d12f1`, `761e337`, `cba4c54`
 - Working tree: the reviewed implementation, Render documentation, design-file rename, screenshots, and verification scripts were committed locally in `7b30158`, `9631bf8`, `4c2aff6`, and `24479ac`. The catalogue demo rename preserved the exact file content. No changes were reset or discarded.
 - Remote update: branch has not been pushed during this milestone; no pull request, merge, or production deployment was performed.
@@ -25,12 +25,12 @@ Updated: 2026-12-17. Execute only the milestone the user explicitly assigns. Pre
 | Security scan | `scripts/security-scan.mjs`: latest pre-commit scan found zero signature findings across working tree, production bundle, and 268 historical Git blobs. `.env` and `.env.local` are ignored; `.env.example` has no credentials. This is a pattern scan, not a proof that no secret exists. |
 | Final visual verification | `node scripts/visual-check.mjs` completed with exit code 0 on the latest working tree. It refreshed 44 viewport screenshots at 390×844 and 1280×800, covering Start, Lobby, Auction, Teams, Players, Rules, and Results. Existing room-full screenshots at both sizes were inspected again. No visual defect was confirmed. The production build also passed before the run. |
 | Local repository finalization | Reviewed the working tree and test diff, tightened two exit-message assertions, and made local commits `7b30158`, `9631bf8`, `4c2aff6`, `24479ac` plus this milestone record. Final full suite: 126 passed, 0 failed. Production Vite build passed. No credential signature found. |
+| Render deployment preparation | Reviewed `render.yaml`, Dockerfile, server binding, static routes, health route, and Socket.IO origin policy. `scripts/render-readiness.mjs` passed on a fresh production process using `PORT=3127`: `/health`, HTML, built JavaScript, and same-origin WebSocket. Build passed. Render setup and environment variables are documented in README. Dashboard configuration and live Render behavior remain unverified because no deployment was authorized. |
 
 ## Pending milestones
 
 | Milestone | Current state / blocker |
 | --- | --- |
-| Render deployment preparation | The reviewed `render.yaml` and README preparation is committed. Confirm service dashboard settings and deployment behavior when assigned. Do not deploy. |
 | GitHub push and pull request | Await explicit milestone authorization. Push only `ui-redesign`; create PR against `main`; do not merge. |
 | Production deployment | Await explicit approval after review. No deployment URL has been verified for this redesign. |
 
