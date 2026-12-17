@@ -26,13 +26,12 @@ Updated: 2026-12-17. Execute only the milestone the user explicitly assigns. Pre
 | Final visual verification | `node scripts/visual-check.mjs` completed with exit code 0 on the latest working tree. It refreshed 44 viewport screenshots at 390×844 and 1280×800, covering Start, Lobby, Auction, Teams, Players, Rules, and Results. Existing room-full screenshots at both sizes were inspected again. No visual defect was confirmed. The production build also passed before the run. |
 | Local repository finalization | Reviewed the working tree and test diff, tightened two exit-message assertions, and made local commits `7b30158`, `9631bf8`, `4c2aff6`, `24479ac` plus this milestone record. Final full suite: 126 passed, 0 failed. Production Vite build passed. No credential signature found. |
 | Render deployment preparation | Reviewed `render.yaml`, Dockerfile, server binding, static routes, health route, and Socket.IO origin policy. `scripts/render-readiness.mjs` passed on a fresh production process using `PORT=3127`: `/health`, HTML, built JavaScript, and same-origin WebSocket. Build passed. Render setup and environment variables are documented in README. Dashboard configuration and live Render behavior remain unverified because no deployment was authorized. |
-| GitHub publication preflight | Confirmed `origin` is the existing GitHub repository, default branch is `main`, and `ui-redesign` contains the reviewed changes. No GitHub Actions workflow exists. `render.yaml` has `autoDeployTrigger: off`; an existing Render dashboard setting cannot be inspected locally. Security scan found no credential signatures; `.env`, `.env.local`, and `client/dist` are ignored. Publication is pending push and PR creation. |
+| GitHub publication | Confirmed `origin` is the existing repository and default branch is `main`; reviewed the complete PR diff. No GitHub Actions workflow exists. `render.yaml` has `autoDeployTrigger: off`, though an existing Render dashboard setting remains unverified. Security scan found no credential signatures; `.env`, `.env.local`, and `client/dist` are ignored. Pushed `ui-redesign` and created draft PR [#1](https://github.com/prashanthtwelve/ipl_auction_game-/pull/1). No merge or deployment was performed. |
 
 ## Pending milestones
 
 | Milestone | Current state / blocker |
 | --- | --- |
-| GitHub push and pull request | Await explicit milestone authorization. Push only `ui-redesign`; create PR against `main`; do not merge. |
 | Production deployment | Await explicit approval after review. No deployment URL has been verified for this redesign. |
 
 ## Interruption checkpoint
